@@ -56,6 +56,84 @@ pub(crate) const fn neighbors_bits<const COLS: usize, const NPOINTS: usize>(v: u
     (north | south | east | west) & board_mask
 }
 
+/// The 4-connected components of `set` (raw bits of a board of at most 64
+/// points), written to `out[..n]` in no particular order. `n` is returned.
+/// The points with no neighbour in `set` are its one-point components, all
+/// found at once; the others are flooded one after the other.
+#[must_use]
+pub(crate) fn components_bits<const COLS: usize, const NPOINTS: usize>(set: u64, out: &mut [u64; 64]) -> usize {
+    let lone = set & !neighbors_bits::<COLS, NPOINTS>(set);
+    let mut rest = set & !lone;
+    let mut n = 0usize;
+    while rest != 0 {
+        let mut c = rest & rest.wrapping_neg();
+        loop {
+            let g = (c | neighbors_bits::<COLS, NPOINTS>(c)) & rest;
+            if g == c {
+                break;
+            }
+            c = g;
+        }
+        out[n] = c;
+        n += 1;
+        rest &= !c;
+    }
+    let mut x = lone;
+    while x != 0 {
+        out[n] = x & x.wrapping_neg();
+        n += 1;
+        x &= x - 1;
+    }
+    n
+}
+
+/// Points on the board's border (some diagonal neighbour off the board).
+const fn edge_mask<const ROWS: usize, const COLS: usize, const NPOINTS: usize>() -> u64 {
+    let mut m = 0u64;
+    let mut i = 0;
+    while i < NPOINTS && i < 64 {
+        let (r, c) = (i / COLS, i % COLS);
+        if r == 0 || r + 1 == ROWS || c == 0 || c + 1 == COLS {
+            m |= 1u64 << i;
+        }
+        i += 1;
+    }
+    m
+}
+
+/// The single-point eyes of a colour, on every point at once (raw bits of a
+/// board of at most 64 points): empty points all of whose on-board orthogonal
+/// neighbours are `own` stones and whose on-board diagonal neighbours hold at
+/// most one `opp` stone, or none on the border (where a diagonal is off the
+/// board). The diagonal counts are bit-sliced: the opponent's stones moved
+/// along each of the four diagonals give four boards, and a half adder over
+/// each pair plus their carries tells "at least one" and "at least two" for all
+/// points in a handful of word operations.
+#[inline]
+#[must_use]
+pub(crate) const fn own_eye_bits<const ROWS: usize, const COLS: usize, const NPOINTS: usize>(
+    own: u64,
+    opp: u64,
+) -> u64 {
+    let board: u64 = if NPOINTS >= 64 { !0u64 } else { (1u64 << NPOINTS) - 1 };
+    let empt = board & !(own | opp);
+    // No orthogonal neighbour empty or hostile: every on-board neighbour is ours.
+    let closed = empt & !neighbors_bits::<COLS, NPOINTS>(empt | opp);
+    // Each opponent stone marks the point it is diagonal to, one board per diagonal.
+    let east = (opp & not_col_mask::<COLS>(COLS - 1)) << 1;
+    let west = (opp & not_col_mask::<COLS>(0)) >> 1;
+    let a = (east << COLS) & board;
+    let b = east >> COLS;
+    let c = (west << COLS) & board;
+    let d = west >> COLS;
+    // Half adders (a, b) and (c, d): two or more hostile diagonals if either
+    // pair carries, or both pairs have a sum bit.
+    let two = (a & b) | (c & d) | ((a ^ b) & (c ^ d));
+    let any = a | b | c | d;
+    let edge = const { edge_mask::<ROWS, COLS, NPOINTS>() };
+    closed & ((edge & !any) | (!edge & !two))
+}
+
 #[inline]
 const fn not_col_mask<const COLS: usize>(col: usize) -> u64 {
     let mut m: u64 = 0;
@@ -82,6 +160,118 @@ mod tests {
             }
         }
         out
+    }
+
+    /// The per-point eye test the search used before `own_eye_bits`.
+    fn reference_eye<const R: usize, const C: usize>(own: u64, opp: u64, p: usize) -> bool {
+        let at = |i: usize| (own >> i) & 1 != 0;
+        let hostile = |i: usize| (opp >> i) & 1 != 0;
+        if at(p) || hostile(p) {
+            return false;
+        }
+        let pt = crate::Point::<R, C>::from_index_unchecked(p);
+        for n in pt.neighbors().into_iter().flatten() {
+            if !at(n.index()) {
+                return false;
+            }
+        }
+        let (r, c) = (pt.row() as isize, pt.col() as isize);
+        let (mut bad, mut edge) = (0, false);
+        for (dr, dc) in [(-1, -1), (-1, 1), (1, -1), (1, 1)] {
+            let (rr, cc) = (r + dr, c + dc);
+            if rr < 0 || cc < 0 || rr >= R as isize || cc >= C as isize {
+                edge = true;
+                continue;
+            }
+            bad += i32::from(hostile(rr as usize * C + cc as usize));
+        }
+        if edge { bad == 0 } else { bad <= 1 }
+    }
+
+    fn eyes_agree<const R: usize, const C: usize, const N: usize>(seed: u64) {
+        let mut rng = crate::Rng::new(seed);
+        let mut eyes = 0;
+        for _ in 0..4000 {
+            let (mut own, mut opp) = (0u64, 0u64);
+            for i in 0..N {
+                match rng.next_below(10) {
+                    0..=5 => own |= 1 << i,
+                    6 | 7 => opp |= 1 << i,
+                    _ => {}
+                }
+            }
+            let got = own_eye_bits::<R, C, N>(own, opp);
+            for p in 0..N {
+                let want = reference_eye::<R, C>(own, opp, p);
+                assert_eq!((got >> p) & 1 != 0, want, "{R}x{C} own={own:#x} opp={opp:#x} p={p}");
+                eyes += i32::from(want);
+            }
+            assert_eq!(got >> N, 0, "bits off the board");
+        }
+        assert!(eyes > 100, "{R}x{C}: only {eyes} eyes");
+    }
+
+    #[test]
+    fn own_eye_bits_matches_the_per_point_test() {
+        eyes_agree::<1, 9, 9>(1);
+        eyes_agree::<2, 5, 10>(2);
+        eyes_agree::<3, 3, 9>(3);
+        eyes_agree::<4, 7, 28>(4);
+        eyes_agree::<5, 5, 25>(5);
+        eyes_agree::<5, 7, 35>(6);
+        eyes_agree::<6, 6, 36>(7);
+        eyes_agree::<7, 7, 49>(8);
+        eyes_agree::<3, 11, 33>(9);
+    }
+
+    /// Components one by one from the lowest remaining point (the reference).
+    fn sequential<const COLS: usize, const N: usize>(set: u64) -> Vec<u64> {
+        let mut rest = set;
+        let mut v = Vec::new();
+        while rest != 0 {
+            let mut c = rest & rest.wrapping_neg();
+            loop {
+                let g = (c | neighbors_bits::<COLS, N>(c)) & set;
+                if g == c {
+                    break;
+                }
+                c = g;
+            }
+            v.push(c);
+            rest &= !c;
+        }
+        v
+    }
+
+    fn components_agree<const COLS: usize, const N: usize>(seed: u64) {
+        let mut rng = crate::Rng::new(seed);
+        let full = if N >= 64 { u64::MAX } else { (1u64 << N) - 1 };
+        let mut out = [0u64; 64];
+        for t in 0..3000u32 {
+            let mut set = 0u64;
+            let density = 2 + t % 8;
+            for i in 0..N {
+                if rng.next_below(10) < density {
+                    set |= 1 << i;
+                }
+            }
+            set &= full;
+            let n = components_bits::<COLS, N>(set, &mut out);
+            let mut got = out[..n].to_vec();
+            got.sort_by_key(|c| c.trailing_zeros());
+            assert_eq!(got, sequential::<COLS, N>(set), "set {set:#x}");
+        }
+    }
+
+    #[test]
+    fn components_match_sequential_floods() {
+        components_agree::<6, 36>(1);
+        components_agree::<5, 25>(2);
+        components_agree::<7, 35>(3);
+        components_agree::<7, 49>(4);
+        components_agree::<12, 12>(5);
+        components_agree::<11, 33>(6);
+        components_agree::<8, 32>(7);
     }
 
     #[test]

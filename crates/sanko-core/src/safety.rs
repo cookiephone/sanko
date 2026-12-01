@@ -131,6 +131,159 @@ pub fn may_be_decided<
     two_regions(Color::Black) || two_regions(Color::White)
 }
 
+/// Whether `rest` (raw bits) has two or more 4-connected regions.
+#[inline]
+fn two_regions_bits<const COLS: usize, const NPOINTS: usize>(rest: u64) -> bool {
+    if rest == 0 {
+        return false;
+    }
+    let mut comp = rest & rest.wrapping_neg();
+    loop {
+        let grown = (comp | crate::topology::neighbors_bits::<COLS, NPOINTS>(comp)) & rest;
+        if grown == comp {
+            return comp != rest;
+        }
+        comp = grown;
+    }
+}
+
+/// The points of `r` (raw bits) whose neighbour at `(dr, dc)` lies in `r`,
+/// moved onto the point itself.
+#[inline]
+const fn toward<const COLS: usize, const NPOINTS: usize>(set: u64, dr: isize, dc: isize) -> u64 {
+    let board: u64 = if NPOINTS >= 64 { !0u64 } else { (1u64 << NPOINTS) - 1 };
+    let offset = dr * COLS as isize + dc;
+    let moved = if offset >= 0 { set >> offset } else { set << -offset };
+    // A step east from the last column (or west from the first) would wrap into the next row.
+    let mut col_mask = 0u64;
+    let mut idx = 0;
+    while idx < NPOINTS && idx < 64 {
+        let col = idx % COLS;
+        if (dc == 1 && col + 1 == COLS) || (dc == -1 && col == 0) {
+            col_mask |= 1u64 << idx;
+        }
+        idx += 1;
+    }
+    moved & !col_mask & board
+}
+
+/// The points of `r` that are no cut point of `r`: their neighbours in `r` are
+/// all connected through the ring of eight points around them, so removing the
+/// point keeps every region of `r` connected (Yokoi's 4-connectivity number at
+/// most 1). For each orthogonal neighbour in `r` a term is set when the next
+/// orthogonal neighbour around the ring is not reached through the corner
+/// between them. The terms count the separate runs of neighbours, and half
+/// adders over the four term boards tell, for all points at once, where two or
+/// more runs start.
+#[must_use]
+pub fn no_cut_points<const COLS: usize, const NPOINTS: usize>(r: u64) -> u64 {
+    let east = toward::<COLS, NPOINTS>(r, 0, 1);
+    let north = toward::<COLS, NPOINTS>(r, -1, 0);
+    let west = toward::<COLS, NPOINTS>(r, 0, -1);
+    let south = toward::<COLS, NPOINTS>(r, 1, 0);
+    let ne = toward::<COLS, NPOINTS>(r, -1, 1);
+    let nw = toward::<COLS, NPOINTS>(r, -1, -1);
+    let sw = toward::<COLS, NPOINTS>(r, 1, -1);
+    let se = toward::<COLS, NPOINTS>(r, 1, 1);
+    let te = east & !(ne & north);
+    let tn = north & !(nw & west);
+    let tw = west & !(sw & south);
+    let ts = south & !(se & east);
+    let two = (te & tn) | (tw & ts) | ((te ^ tn) & (tw ^ ts));
+    r & !two
+}
+
+/// [`may_be_decided`] of every child of a position at once (boards of at most
+/// 64 points), built once per node.
+///
+/// A child changes one colour's complement by a little: the mover's loses the
+/// point `p` it plays, and the opponent's gains only the stones captured
+/// (nothing without a capture, so the parent's answer holds). The mover's
+/// complement `R` with three or more regions keeps two without `p`, with two
+/// it keeps two unless `p` is a region of its own, and with one it splits only
+/// if `p` is a cut point of `R` ([`no_cut_points`] clears all other points at
+/// once). Only a possible cut point, or a capture, needs a flood.
+#[derive(Clone, Copy, Debug)]
+pub struct DecideMap {
+    /// The komi decides even with no secure points.
+    always: bool,
+    /// The complement of the side to move's stones.
+    rm: u64,
+    /// Its number of regions, capped at 3.
+    regions_m: u8,
+    /// Its points that are no cut point.
+    simple_m: u64,
+    /// The complement of the opponent's stones.
+    ro: u64,
+    /// Whether that has two or more regions.
+    two_o: bool,
+}
+
+impl DecideMap {
+    /// The map of the side to move's children. Boards of at most 64 points.
+    #[must_use]
+    pub fn new<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: usize>(
+        pos: &Position<ROWS, COLS, LANES, NPOINTS>,
+        komi_times_two: i32,
+    ) -> Self {
+        let points = NPOINTS as i32;
+        let always = 0 > 2 * points + komi_times_two || komi_times_two > 2 * points;
+        let full: u64 = if NPOINTS >= 64 { !0u64 } else { (1u64 << NPOINTS) - 1 };
+        let stm = pos.to_move();
+        let board = pos.board();
+        let rm = full & !board.stones(stm).bits();
+        let ro = full & !board.stones(stm.opponent()).bits();
+        let mut regions_m = 0u8;
+        let mut left = rm;
+        while left != 0 && regions_m < 3 {
+            let mut comp = left & left.wrapping_neg();
+            loop {
+                let grown = (comp | crate::topology::neighbors_bits::<COLS, NPOINTS>(comp)) & rm;
+                if grown == comp {
+                    break;
+                }
+                comp = grown;
+            }
+            left &= !comp;
+            regions_m += 1;
+        }
+        Self {
+            always,
+            rm,
+            regions_m,
+            simple_m: no_cut_points::<COLS, NPOINTS>(rm),
+            ro,
+            two_o: two_regions_bits::<COLS, NPOINTS>(ro),
+        }
+    }
+
+    /// [`may_be_decided`] after a stone of the side to move at `p` capturing `caps`.
+    #[must_use]
+    pub fn stone<const COLS: usize, const NPOINTS: usize>(&self, p: usize, caps: u64) -> bool {
+        if self.always {
+            return true;
+        }
+        let two_o = if caps == 0 { self.two_o } else { two_regions_bits::<COLS, NPOINTS>(self.ro | caps) };
+        if two_o {
+            return true;
+        }
+        let bit = 1u64 << p;
+        let rest = self.rm & !bit;
+        match self.regions_m {
+            3 => true,
+            2 => self.rm & crate::topology::neighbors_bits::<COLS, NPOINTS>(bit) != 0,
+            1 if rest == 0 || self.simple_m & bit != 0 => false,
+            _ => two_regions_bits::<COLS, NPOINTS>(rest),
+        }
+    }
+
+    /// [`may_be_decided`] after a pass (the same board).
+    #[must_use]
+    pub const fn pass(&self) -> bool {
+        self.always || self.regions_m >= 2 || self.two_o
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -201,6 +354,99 @@ mod tests {
             }
         }
         assert!(counts.iter().all(|&c| c > 100), "{counts:?}");
+    }
+
+    fn decide_map_agrees<const R: usize, const C: usize, const L: usize, const N: usize>(seed: u64) {
+        use crate::{MoveMap, Rng};
+        let mut rng = Rng::new(seed);
+        let mut checked = [0u32; 2];
+        for game in 0..200 {
+            let mut pos = Position::<R, C, L, N>::new();
+            let mut hist = HashHistory::new();
+            for _ in 0..(5 + game % 60) {
+                for k2 in [-200, -3, 1, 3, 7, 200] {
+                    let dm = DecideMap::new(&pos, k2);
+                    let b = pos.board();
+                    let stm = pos.to_move();
+                    let mm = MoveMap::new::<C, N>(b.stones(stm).bits(), b.stones(stm.opponent()).bits());
+                    let mut after = pos.clone();
+                    let mut h = hist.clone();
+                    after.play(Move::Pass, &mut h).unwrap();
+                    assert_eq!(dm.pass(), may_be_decided(&after, k2), "pass {pos:?} k2 {k2}");
+                    for idx in 0..N {
+                        if (mm.legal >> idx) & 1 == 0 {
+                            continue;
+                        }
+                        let mut child = pos.clone();
+                        let mut h = HashHistory::new();
+                        child.play(Move::Stone(Point::<R, C>::from_index_unchecked(idx)), &mut h).unwrap();
+                        let want = may_be_decided(&child, k2);
+                        assert_eq!(dm.stone::<C, N>(idx, mm.captures(idx)), want, "{pos:?} move {idx} k2 {k2}");
+                        checked[usize::from(want)] += 1;
+                    }
+                }
+                let at = rng.next_below(N as u32 + 1) as usize;
+                let mv = if at == N { Move::Pass } else { Move::Stone(Point::<R, C>::from_index_unchecked(at)) };
+                let _ = pos.play(mv, &mut hist);
+            }
+        }
+        assert!(checked.iter().all(|&c| c > 500), "{R}x{C}: {checked:?}");
+    }
+
+    #[test]
+    fn decide_map_matches_may_be_decided_on_every_child() {
+        decide_map_agrees::<1, 9, 1, 9>(1);
+        decide_map_agrees::<3, 3, 1, 9>(2);
+        decide_map_agrees::<4, 5, 1, 20>(3);
+        decide_map_agrees::<5, 5, 1, 25>(4);
+        decide_map_agrees::<6, 6, 1, 36>(5);
+        decide_map_agrees::<5, 7, 1, 35>(6);
+        decide_map_agrees::<7, 7, 1, 49>(7);
+    }
+
+    #[test]
+    fn no_cut_points_keep_their_region_connected() {
+        use crate::Rng;
+        fn regions<const C: usize, const N: usize>(r: u64) -> u32 {
+            let mut left = r;
+            let mut n = 0;
+            while left != 0 {
+                let mut comp = left & left.wrapping_neg();
+                loop {
+                    let g = (comp | crate::topology::neighbors_bits::<C, N>(comp)) & r;
+                    if g == comp {
+                        break;
+                    }
+                    comp = g;
+                }
+                left &= !comp;
+                n += 1;
+            }
+            n
+        }
+        let mut rng = Rng::new(99);
+        let mut simple = 0;
+        for _ in 0..3000 {
+            let mut r = 0u64;
+            for i in 0..36 {
+                if rng.next_below(10) < 7 {
+                    r |= 1 << i;
+                }
+            }
+            let s = no_cut_points::<6, 36>(r);
+            assert_eq!(s & !r, 0);
+            let before = regions::<6, 36>(r);
+            let mut x = s;
+            while x != 0 {
+                let p = x & x.wrapping_neg();
+                x &= x - 1;
+                let after = regions::<6, 36>(r & !p);
+                // Removing a no-cut point never splits a region (it may remove a region of one point).
+                assert!(after <= before, "r {r:#x} p {p:#x}");
+                simple += 1;
+            }
+        }
+        assert!(simple > 10_000);
     }
 
     #[test]

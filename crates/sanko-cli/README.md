@@ -8,7 +8,7 @@ This crate is the command-line solver. The search is in [`sanko-search`](https:/
 
 ## Install
 
-Requires Rust 1.88 or later.
+Requires Rust 1.89 or later.
 
 ```sh
 cargo install sanko

@@ -102,6 +102,13 @@ impl<const LANES: usize> BitBoard<LANES> {
         self.lanes[i]
     }
 
+    /// A bitboard of the first 64 points (the whole board up to 64 points).
+    #[inline]
+    #[must_use]
+    pub const fn from_bits(v: u64) -> Self {
+        Self::from_lane0(v)
+    }
+
     #[inline]
     #[must_use]
     pub(crate) const fn from_lane0(v: u64) -> Self {

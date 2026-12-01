@@ -83,6 +83,27 @@ pub fn secure_upper_bound<const ROWS: usize, const COLS: usize, const LANES: usi
     if stones.is_empty() {
         return 0;
     }
+    if LANES == 1 {
+        let s = stones.bits();
+        let full: u64 = if NPOINTS >= 64 { !0u64 } else { (1u64 << NPOINTS) - 1 };
+        let near = s | crate::topology::neighbors_bits::<COLS, NPOINTS>(s);
+        let mut regions = [0u64; 64];
+        let n = crate::topology::components_bits::<COLS, NPOINTS>(full & !s, &mut regions);
+        return s.count_ones() + regions[..n].iter().filter(|&&r| r & !near == 0).map(|r| r.count_ones()).sum::<u32>();
+    }
+    secure_upper_bound_generic(board, color)
+}
+
+/// [`secure_upper_bound`] on bitboards of any width (the original form, which
+/// the raw-bits path above must match).
+fn secure_upper_bound_generic<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: usize>(
+    board: &Board<ROWS, COLS, LANES, NPOINTS>,
+    color: Color,
+) -> u32 {
+    let stones = board.stones(color);
+    if stones.is_empty() {
+        return 0;
+    }
     let near = dilate::<ROWS, COLS, LANES, NPOINTS>(&stones);
     let mut regions = [BitBoard::<LANES>::EMPTY; NPOINTS];
     let n = components::<ROWS, COLS, LANES, NPOINTS>(&board.empties().union(&board.stones(color.opponent())), &mut regions);
@@ -122,6 +143,23 @@ pub fn pure_eye_analysis_of<const ROWS: usize, const COLS: usize, const LANES: u
 /// point to capture, which frees points: each alive chain keeps two liberties
 /// throughout the mop-up, so it can never be captured.
 fn analyze_color<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: usize>(
+    board: &Board<ROWS, COLS, LANES, NPOINTS>,
+    color: Color,
+) -> (BitBoard<LANES>, BitBoard<LANES>) {
+    let stones = board.stones(color);
+    if stones.is_empty() {
+        return (BitBoard::EMPTY, BitBoard::EMPTY);
+    }
+    if LANES == 1 {
+        let (alive, terr) = analyze_bits::<COLS, NPOINTS>(stones.bits(), board.stones(color.opponent()).bits());
+        return (BitBoard::from_lane0(alive), BitBoard::from_lane0(terr));
+    }
+    analyze_color_generic(board, color)
+}
+
+/// [`analyze_color`] on bitboards of any width (the original form, which
+/// [`analyze_bits`] must match on boards of at most 64 points).
+fn analyze_color_generic<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: usize>(
     board: &Board<ROWS, COLS, LANES, NPOINTS>,
     color: Color,
 ) -> (BitBoard<LANES>, BitBoard<LANES>) {
@@ -251,6 +289,102 @@ fn analyze_color<const ROWS: usize, const COLS: usize, const LANES: usize, const
     (alive_stones, territory)
 }
 
+/// [`analyze_color`] on the raw bits of a board of at most 64 points, with the
+/// same result. The regions and chains are found by the lane-parallel floods of
+/// [`crate::topology::components_bits`], adjacency is kept as bitmasks over chain
+/// and region indices, and the fixpoint counts every chain's healthy regions at
+/// once: a bit-sliced two-bit counter over chain indices (a half adder per
+/// region, `twos |= ones & m; ones |= m`) marks the chains with at least two.
+fn analyze_bits<const COLS: usize, const NPOINTS: usize>(stones: u64, opp: u64) -> (u64, u64) {
+    let board: u64 = if NPOINTS >= 64 { !0u64 } else { (1u64 << NPOINTS) - 1 };
+    let empties = board & !(stones | opp);
+    let non_color = board & !stones;
+    let dil = |v: u64| v | crate::topology::neighbors_bits::<COLS, NPOINTS>(v);
+
+    let mut regions = [0u64; 64];
+    let n_regions = crate::topology::components_bits::<COLS, NPOINTS>(non_color, &mut regions);
+    if n_regions < 2 {
+        return (0, 0);
+    }
+    // A region can be vital only if all its empty points touch our stones, and
+    // an alive chain needs two such regions.
+    let near = dil(stones);
+    let candidates = regions[..n_regions].iter().filter(|&&r| r & empties & !near == 0).take(2).count();
+    if candidates < 2 {
+        return (0, 0);
+    }
+    let mut chains = [0u64; 64];
+    let n_chains = crate::topology::components_bits::<COLS, NPOINTS>(stones, &mut chains);
+    let mut chain_dil = [0u64; 64];
+    for c in 0..n_chains {
+        chain_dil[c] = dil(chains[c]);
+    }
+    // bordering[r]: chains touching region r. vital[r]: chains to which region r
+    // is vital (every point of r touches the chain).
+    let mut bordering = [0u64; 64];
+    let mut vital = [0u64; 64];
+    for r in 0..n_regions {
+        let region = regions[r];
+        let touching = dil(region) & stones;
+        let (mut b, mut v) = (0u64, 0u64);
+        for c in 0..n_chains {
+            let t = u64::from(chains[c] & touching != 0);
+            b |= t << c;
+            v |= (t & u64::from(region & !chain_dil[c] == 0)) << c;
+        }
+        bordering[r] = b;
+        vital[r] = v;
+    }
+    let all_chains = if n_chains >= 64 { u64::MAX } else { (1u64 << n_chains) - 1 };
+    let mut alive = all_chains;
+    loop {
+        // Healthy regions (every bordering chain still alive) counted per chain,
+        // for all chains at once, saturating at two.
+        let (mut ones, mut twos) = (0u64, 0u64);
+        for r in 0..n_regions {
+            let b = bordering[r];
+            if b != 0 && b & !alive == 0 {
+                let m = vital[r];
+                twos |= ones & m;
+                ones |= m;
+            }
+        }
+        let next = alive & twos;
+        if next == alive {
+            break;
+        }
+        alive = next;
+    }
+    if alive == 0 {
+        return (0, 0);
+    }
+    let mut alive_stones = 0u64;
+    let mut a = alive;
+    while a != 0 {
+        alive_stones |= chains[a.trailing_zeros() as usize];
+        a &= a - 1;
+    }
+    // Territory: regions whose bordering chains are all alive and every point
+    // of which touches one of them (see `analyze_color`).
+    let mut territory = 0u64;
+    for r in 0..n_regions {
+        let b = bordering[r];
+        if b == 0 || b & !alive != 0 {
+            continue;
+        }
+        let mut border_dil = 0u64;
+        let mut x = b;
+        while x != 0 {
+            border_dil |= chain_dil[x.trailing_zeros() as usize];
+            x &= x - 1;
+        }
+        if regions[r] & !border_dil == 0 {
+            territory |= regions[r];
+        }
+    }
+    (alive_stones, territory)
+}
+
 /// 4-connected components of `seed`, written into `out[0..count]`.
 fn components<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: usize>(
     seed: &BitBoard<LANES>,
@@ -292,6 +426,48 @@ mod tests {
 
     fn pt7(r: usize, c: usize) -> Point<7, 7> {
         Point::<7, 7>::new(r, c).expect("test coord in range")
+    }
+
+    /// The raw-bits analysis and upper bound agree with the original
+    /// algorithms on random boards of several sizes, both colours.
+    fn bits_agree<const R: usize, const C: usize, const L: usize, const N: usize>(seed: u64) {
+        let mut rng = crate::Rng::new(seed);
+        let mut alive = 0;
+        for t in 0..3000u32 {
+            let mut b = Board::<R, C, L, N>::new();
+            let (p_black, p_white) = (3 + t % 4, 2 + t % 3);
+            for i in 0..N {
+                let pt = crate::Point::<R, C>::from_index_unchecked(i);
+                let x = rng.next_below(10);
+                if x < p_black {
+                    b.place(pt, Color::Black);
+                } else if x < p_black + p_white {
+                    b.place(pt, Color::White);
+                }
+            }
+            for color in [Color::Black, Color::White] {
+                let got = analyze_color(&b, color);
+                assert_eq!(got, analyze_color_generic(&b, color), "{b:?} {color:?}");
+                assert_eq!(secure_upper_bound(&b, color), secure_upper_bound_generic(&b, color), "{b:?} {color:?}");
+                alive += usize::from(!got.0.is_empty());
+            }
+        }
+        // Alive chains are rare on one row (a chain from edge to edge but one point at each end).
+        assert!(R == 1 || alive > 200, "{R}x{C}: {alive}");
+    }
+
+    #[test]
+    fn raw_bits_analysis_matches_the_original() {
+        bits_agree::<3, 3, 1, 9>(1);
+        bits_agree::<4, 4, 1, 16>(2);
+        bits_agree::<5, 5, 1, 25>(3);
+        bits_agree::<5, 7, 1, 35>(4);
+        bits_agree::<6, 6, 1, 36>(5);
+        bits_agree::<7, 7, 1, 49>(6);
+        bits_agree::<3, 11, 1, 33>(7);
+        bits_agree::<2, 9, 1, 18>(8);
+        bits_agree::<1, 19, 1, 19>(9);
+        bits_agree::<1, 7, 1, 7>(10);
     }
 
     #[test]

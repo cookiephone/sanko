@@ -2,6 +2,7 @@ use core::fmt;
 
 use crate::bitboard::BitBoard;
 use crate::color::Color;
+use crate::lanes::Lanes8;
 use crate::point::Point;
 use crate::symmetry::Symmetry;
 use crate::zobrist::Zobrist;
@@ -42,6 +43,45 @@ impl<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: us
     const SYM_ZOBRIST: [[[u64; 2]; NPOINTS]; 8] = Self::sym_table(&Self::ZOBRIST);
     /// The same for the second table.
     const SYM_ZOBRIST2: [[[u64; 2]; NPOINTS]; 8] = Self::sym_table(&Self::ZOBRIST2);
+    /// `SYM_ZOBRIST` transposed: `SYM_LANES[idx][color]` holds the keys of a
+    /// stone under all eight symmetries in one 64-byte block, so the search
+    /// updates its eight symmetric hashes with one 512-bit XOR per stone.
+    const SYM_LANES: [[Lanes8; 2]; NPOINTS] = Self::lane_table(&Self::SYM_ZOBRIST);
+    /// The same for the second table.
+    const SYM_LANES2: [[Lanes8; 2]; NPOINTS] = Self::lane_table(&Self::SYM_ZOBRIST2);
+
+    const fn lane_table(t: &[[[u64; 2]; NPOINTS]; 8]) -> [[Lanes8; 2]; NPOINTS] {
+        let mut out = [[Lanes8::ZERO; 2]; NPOINTS];
+        let mut idx = 0;
+        while idx < NPOINTS {
+            let mut c = 0;
+            while c < 2 {
+                let mut s = 0;
+                while s < 8 {
+                    out[idx][c].0[s] = t[s][idx][c];
+                    s += 1;
+                }
+                c += 1;
+            }
+            idx += 1;
+        }
+        out
+    }
+
+    /// The Zobrist keys of a `color` stone at `idx` under all eight symmetries
+    /// (lane `s` holds the key that [`Self::sym_zobrist`] gives for `s`).
+    #[inline]
+    #[must_use]
+    pub const fn sym_lanes(idx: usize, color: Color) -> Lanes8 {
+        Self::SYM_LANES[idx][color as usize]
+    }
+
+    /// [`Self::sym_lanes`] for the second table.
+    #[inline]
+    #[must_use]
+    pub const fn sym_lanes2(idx: usize, color: Color) -> Lanes8 {
+        Self::SYM_LANES2[idx][color as usize]
+    }
 
     const fn sym_table(z: &Zobrist<NPOINTS>) -> [[[u64; 2]; NPOINTS]; 8] {
         let syms = [

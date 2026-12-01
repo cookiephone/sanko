@@ -7,6 +7,7 @@
 
 pub mod checkpoint;
 pub mod dfpn;
+mod pathscan;
 pub mod pntt;
 pub mod prior;
 mod static_cache;

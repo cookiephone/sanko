@@ -90,7 +90,7 @@ use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use sanko_core::{
-    Board, Color, HashHistory, Move, PASS_KEY, PlayError, Point, Position, STM_BLACK, STM_WHITE,
+    BitBoard, Board, ChainStats, Color, DecideMap, HashHistory, Lanes8, Move, MoveMap, PASS_KEY, PlayError, Point, Position, STM_BLACK, STM_WHITE,
     Symmetry, terminal_winner,
 };
 
@@ -115,6 +115,7 @@ const fn from_tt(v: u64) -> u64 {
 const fn to_tt(v: u64) -> u64 {
     if v == INF { TT_INF } else if v < MAX_UNSOLVED { v } else { MAX_UNSOLVED }
 }
+use crate::pathscan::PathScan;
 use crate::static_cache::StaticCache;
 
 /// Number of evaluation features (see `Searcher::prior_features`).
@@ -154,17 +155,9 @@ pub fn flush_proof_dump() {
 /// Atari count, two-liberty count and total liberties of the chains of `stones`.
 fn chain_stats<const COLS: usize, const NPOINTS: usize>(stones: u64, empties: u64) -> (u32, u32, u32) {
     let (mut atari, mut two, mut libs) = (0, 0, 0);
-    let mut rest = stones;
-    while rest != 0 {
-        let mut comp = rest & rest.wrapping_neg();
-        loop {
-            let g = sanko_core::dilate_bits::<COLS, NPOINTS>(comp) & stones;
-            if g == comp {
-                break;
-            }
-            comp = g;
-        }
-        rest &= !comp;
+    let mut chains = [0u64; 64];
+    let n = sanko_core::components_bits::<COLS, NPOINTS>(stones, &mut chains);
+    for &comp in &chains[..n] {
         let l = (sanko_core::neighbors_bits::<COLS, NPOINTS>(comp) & empties).count_ones();
         atari += u32::from(l == 1);
         two += u32::from(l == 2);
@@ -600,6 +593,9 @@ type RegionHasher = std::hash::BuildHasherDefault<RegionHash>;
 
 const MAX_PLY: usize = 1000;
 
+/// log2 of the slots of the per-worker memo of the learned prior.
+const PRIOR_MEMO_BITS: u32 = 12;
+
 #[inline]
 const fn mix(x: u64) -> u64 {
     // splitmix64 finalizer: a bijective non-linear mix, so XOR-ing mixed board
@@ -766,7 +762,6 @@ struct Child {
 
 #[derive(Copy, Clone, Debug, Default)]
 struct PathEntry {
-    canon: u64,
     stones: u8,
     black: u64,
     white: u64,
@@ -780,18 +775,21 @@ struct Searcher<'a, const ROWS: usize, const COLS: usize, const LANES: usize, co
     hist: HashHistory,
     /// One entry per board on the path (parallel to `hist`'s stack).
     path: Vec<PathEntry>,
-    /// Set-signature of the path's boards: XOR of the first term of
-    /// [`Self::sig_terms`] (`mix(raw hash)` up to 30 points).
-    sig: u64,
-    /// Second, independent set-signature: XOR of the second term
-    /// (`mix2(raw hash)` up to 30 points).
-    sig2: u64,
+    /// The path's boards for the transfer test, in arrays (parallel to `path`).
+    scan: PathScan,
+    /// The raw board hashes `(hash, hash2)` of the path's boards (parallel to
+    /// `path`), from which the path signatures are made.
+    sig_src: Vec<(u64, u64)>,
+    /// Prefix XORs of [`Self::sig_terms`] over `sig_src`: entry `i` is the pair
+    /// of set-signatures of the first `i + 1` boards. Filled lazily by
+    /// [`Self::sig`]: most generated children never read their signatures.
+    sig_prefix: Vec<(u64, u64)>,
     /// The current board's hash under each symmetry (index 0 = raw).
-    sym_hashes: [u64; 8],
+    sym_hashes: Lanes8,
     /// The same under the board's second table (boards above 30 points, zero
     /// below). With `sym_hashes` it forms the exact 128-bit board key of each
     /// symmetric image, which the stabilizer and the path signatures need there.
-    sym_hashes2: [u64; 8],
+    sym_hashes2: Lanes8,
     /// Bit `s` set ⇔ symmetry `s` fixes every board on the path.
     path_sym_mask: u8,
     tt: &'a PnTable,
@@ -836,6 +834,8 @@ struct Searcher<'a, const ROWS: usize, const COLS: usize, const LANES: usize, co
     list_all: bool,
     /// Memo of the closed-region local games (see `regions_won`).
     region_cache: std::collections::HashMap<RegionKey, bool, RegionHasher>,
+    /// Memo of the learned prior's numbers by feature counts (see `learned_prior`).
+    prior_memo: Vec<(u64, u64, u64, u64)>,
     /// Second Zobrist table, per symmetry: `zob2[s][i][c]` keys a `c` stone at
     /// `i` as seen under symmetry `s` (see [`Self::key2`]).
     zob2: Vec<[[u64; 2]; 64]>,
@@ -909,19 +909,18 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
             .map(|s| (0..NPOINTS).map(|i| s.apply_index(i, ROWS, COLS)).collect())
             .collect();
         let board = *pos.board();
-        let mut sym_hashes = [0u64; 8];
-        for (s, h) in sym_hashes.iter_mut().enumerate().take(nsym) {
+        let mut sym_hashes = Lanes8::ZERO;
+        for (s, h) in sym_hashes.0.iter_mut().enumerate().take(nsym) {
             *h = board.hash_under_symmetry(SYMS[s]);
         }
-        let mut sym_hashes2 = [0u64; 8];
+        let mut sym_hashes2 = Lanes8::ZERO;
         if Board::<ROWS, COLS, LANES, NPOINTS>::WIDE {
-            for (s, h) in sym_hashes2.iter_mut().enumerate().take(nsym) {
+            for (s, h) in sym_hashes2.0.iter_mut().enumerate().take(nsym) {
                 *h = board.hash2_under_symmetry(SYMS[s]);
             }
         }
         let mut hist = HashHistory::with_capacity(256);
         hist.push(board.key());
-        let (sig, sig2) = Self::sig_terms(board.hash(), board.hash2());
         let shadow_pos = pos.clone();
         let mut me = Self {
             pos,
@@ -930,8 +929,9 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
             sim_bufs: Vec::new(),
             hist,
             path: Vec::with_capacity(256),
-            sig,
-            sig2,
+            scan: PathScan::with_capacity(256),
+            sig_src: vec![(board.hash(), board.hash2())],
+            sig_prefix: vec![Self::sig_terms(board.hash(), board.hash2())],
             sym_hashes,
             sym_hashes2,
             path_sym_mask: 0,
@@ -959,6 +959,7 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
             list_all: false,
             zob2: Vec::new(),
             region_cache: std::collections::HashMap::default(),
+            prior_memo: vec![(u64::MAX, 0, 0, 0); 1 << PRIOR_MEMO_BITS],
         };
         let z2 = k2_point;
         me.zob2 = (0..nsym)
@@ -973,43 +974,56 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
             .collect();
         let (canon, _) = me.canon();
         me.path.push(PathEntry {
-            canon,
             stones: board.stone_count() as u8,
             black: board.stones(Color::Black).bits(),
             white: board.stones(Color::White).bits(),
             cap: [0, 0],
         });
+        me.scan.push(
+            board.stones(Color::Black).bits(),
+            board.stones(Color::White).bits(),
+            board.stone_count() as u8,
+            bloom_pair(canon),
+        );
         me.path_sym_mask = me.stabilizer();
         me
+    }
+
+    /// The lanes of `sym_hashes` that hold a symmetry of this board.
+    #[inline]
+    const fn lane_mask(&self) -> u8 {
+        ((1u16 << self.nsym) - 1) as u8
     }
 
     /// `(canonical board hash, index of the first symmetry attaining it)`.
     #[inline]
     fn canon(&self) -> (u64, u8) {
-        let mut best = self.sym_hashes[0];
-        let mut s_best = 0u8;
-        for s in 1..self.nsym {
-            if self.sym_hashes[s] < best {
-                best = self.sym_hashes[s];
-                s_best = s as u8;
-            }
-        }
-        (best, s_best)
+        self.sym_hashes.min_first(self.lane_mask())
     }
 
     /// Bitmask of symmetries fixing the current board.
     #[inline]
     fn stabilizer(&self) -> u8 {
-        let mut m = 1u8;
-        for s in 1..self.nsym {
-            // Exact: the 64-bit hash up to 30 points, the 128-bit key above.
-            if self.sym_hashes[s] == self.sym_hashes[0]
-                && (!Board::<ROWS, COLS, LANES, NPOINTS>::WIDE || self.sym_hashes2[s] == self.sym_hashes2[0])
-            {
-                m |= 1 << s;
-            }
+        // Exact: the 64-bit hash up to 30 points, the 128-bit key above.
+        let mask = self.lane_mask();
+        let mut m = self.sym_hashes.eq_mask(self.sym_hashes.0[0], mask);
+        if Board::<ROWS, COLS, LANES, NPOINTS>::WIDE {
+            m &= self.sym_hashes2.eq_mask(self.sym_hashes2.0[0], mask);
         }
-        m
+        m | 1
+    }
+
+    /// The two path signatures of the current path (XOR of [`Self::sig_terms`]
+    /// over its boards), completing the lazy prefix first.
+    #[inline]
+    fn sig(&mut self) -> (u64, u64) {
+        while self.sig_prefix.len() < self.sig_src.len() {
+            let (h, h2) = self.sig_src[self.sig_prefix.len()];
+            let (t1, t2) = Self::sig_terms(h, h2);
+            let (p1, p2) = self.sig_prefix[self.sig_prefix.len() - 1];
+            self.sig_prefix.push((p1 ^ t1, p2 ^ t2));
+        }
+        self.sig_prefix[self.sig_prefix.len() - 1]
     }
 
     /// The two per-board terms of the path signatures. Up to 30 points the
@@ -1040,66 +1054,89 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
     fn do_move(
         &mut self,
         mv: Move<ROWS, COLS>,
-    ) -> Result<(sanko_core::UndoInfo<ROWS, COLS, LANES, NPOINTS>, [u64; 8], [u64; 8], (u64, u64), u8), PlayError> {
+    ) -> Result<(sanko_core::UndoInfo<ROWS, COLS, LANES, NPOINTS>, Lanes8, Lanes8, u8), PlayError> {
         let mover = self.pos.to_move();
         let undo = self.pos.play(mv, &mut self.hist)?;
-        let saved = (self.sym_hashes, self.sym_hashes2, (self.sig, self.sig2), self.path_sym_mask);
+        Ok(self.after_play(mover, mv, undo))
+    }
+
+    /// [`Self::do_move`] of a stone at `p` with known captures `caps`, known not
+    /// to be suicide (from the node's [`MoveMap`]).
+    #[allow(clippy::type_complexity)]
+    fn do_move_known(
+        &mut self,
+        p: Point<ROWS, COLS>,
+        caps: u64,
+    ) -> Result<(sanko_core::UndoInfo<ROWS, COLS, LANES, NPOINTS>, Lanes8, Lanes8, u8), PlayError> {
+        let mover = self.pos.to_move();
+        let undo = self.pos.play_known(p, BitBoard::from_bits(caps), &mut self.hist)?;
+        Ok(self.after_play(mover, Move::Stone(p), undo))
+    }
+
+    /// The path bookkeeping after a played move (see [`Self::do_move`]).
+    #[allow(clippy::type_complexity)]
+    #[inline]
+    fn after_play(
+        &mut self,
+        mover: Color,
+        mv: Move<ROWS, COLS>,
+        undo: sanko_core::UndoInfo<ROWS, COLS, LANES, NPOINTS>,
+    ) -> (sanko_core::UndoInfo<ROWS, COLS, LANES, NPOINTS>, Lanes8, Lanes8, u8) {
+        let saved = (self.sym_hashes, self.sym_hashes2, self.path_sym_mask);
         if let Move::Stone(p) = mv {
             let opp = mover.opponent();
             let pi = p.index();
-            for s in 0..self.nsym {
-                let mut h = self.sym_hashes[s] ^ Board::<ROWS, COLS, LANES, NPOINTS>::sym_zobrist(s, pi, mover);
-                for q in &undo.captures {
-                    h ^= Board::<ROWS, COLS, LANES, NPOINTS>::sym_zobrist(s, q, opp);
-                }
-                self.sym_hashes[s] = h;
+            // All eight symmetric hashes at once: one 512-bit XOR per stone.
+            let mut h = self.sym_hashes.xor(Board::<ROWS, COLS, LANES, NPOINTS>::sym_lanes(pi, mover));
+            for q in &undo.captures {
+                h = h.xor(Board::<ROWS, COLS, LANES, NPOINTS>::sym_lanes(q, opp));
             }
-            debug_assert_eq!(self.sym_hashes[0], self.pos.board().hash());
+            self.sym_hashes = h;
+            debug_assert_eq!(self.sym_hashes.0[0], self.pos.board().hash());
             if Board::<ROWS, COLS, LANES, NPOINTS>::WIDE {
-                for s in 0..self.nsym {
-                    let mut h = self.sym_hashes2[s] ^ Board::<ROWS, COLS, LANES, NPOINTS>::sym_zobrist2(s, pi, mover);
-                    for q in &undo.captures {
-                        h ^= Board::<ROWS, COLS, LANES, NPOINTS>::sym_zobrist2(s, q, opp);
-                    }
-                    self.sym_hashes2[s] = h;
+                let mut h = self.sym_hashes2.xor(Board::<ROWS, COLS, LANES, NPOINTS>::sym_lanes2(pi, mover));
+                for q in &undo.captures {
+                    h = h.xor(Board::<ROWS, COLS, LANES, NPOINTS>::sym_lanes2(q, opp));
                 }
-                debug_assert_eq!(self.sym_hashes2[0], self.pos.board().hash2());
+                self.sym_hashes2 = h;
+                debug_assert_eq!(self.sym_hashes2.0[0], self.pos.board().hash2());
             }
-            let (t1, t2) = Self::sig_terms(self.sym_hashes[0], self.sym_hashes2[0]);
-            self.sig ^= t1;
-            self.sig2 ^= t2;
+            // The path signatures follow lazily (see `sig`).
+            self.sig_src.push((self.sym_hashes.0[0], self.sym_hashes2.0[0]));
             let (canon, _) = self.canon();
             let b = self.pos.board();
             let mut cap = self.path[self.path.len() - 1].cap;
             cap[opp as usize] |= undo.captures.bits();
             self.path.push(PathEntry {
-                canon,
                 stones: b.stone_count() as u8,
                 black: b.stones(Color::Black).bits(),
                 white: b.stones(Color::White).bits(),
                 cap,
             });
+            self.scan.push(b.stones(Color::Black).bits(), b.stones(Color::White).bits(), b.stone_count() as u8, bloom_pair(canon));
             self.path_sym_mask &= self.stabilizer();
             let ply = self.hist.len() as u64;
             if ply > self.stats.max_ply {
                 self.stats.max_ply = ply;
             }
         }
-        Ok((undo, saved.0, saved.1, saved.2, saved.3))
+        (undo, saved.0, saved.1, saved.2)
     }
 
     fn undo(
         &mut self,
         mv: Move<ROWS, COLS>,
-        st: &(sanko_core::UndoInfo<ROWS, COLS, LANES, NPOINTS>, [u64; 8], [u64; 8], (u64, u64), u8),
+        st: &(sanko_core::UndoInfo<ROWS, COLS, LANES, NPOINTS>, Lanes8, Lanes8, u8),
     ) {
         self.pos.unmake(&st.0, &mut self.hist);
         self.sym_hashes = st.1;
         self.sym_hashes2 = st.2;
-        (self.sig, self.sig2) = st.3;
-        self.path_sym_mask = st.4;
+        self.path_sym_mask = st.3;
         if matches!(mv, Move::Stone(_)) {
             self.path.pop();
+            self.scan.pop();
+            self.sig_src.pop();
+            self.sig_prefix.truncate(self.sig_src.len());
         }
     }
 
@@ -1173,22 +1210,14 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
         }
         let (ab, aw) = self.common_of(e, sym);
         let n = self.path.len() - 1;
-        for pe in &self.path[..n] {
-            // An ancestor can coincide with a proof board only if it holds every
-            // stone common to all proof boards, has enough stones, and hits the
-            // Bloom filter.
-            if pe.black & ab == ab
-                && pe.white & aw == aw
-                && pe.stones >= e.min_stones
-                && {
-                    // The entry is not path-specific, so `sig` holds the second word.
-                    let (b1, b2) = bloom_pair(pe.canon);
-                    if b1 == 0 { e.sig & b2 == b2 } else { e.bloom & b1 == b1 }
-                }
-            {
-                self.stats.reject_bloom += 1;
-                return false;
-            }
+        debug_assert_eq!(self.scan.len(), self.path.len(), "the path scan follows the path");
+        // An ancestor can coincide with a proof board only if it holds every
+        // stone common to all proof boards, has enough stones, and hits the
+        // Bloom filter. The entry is not path-specific, so `sig` holds the
+        // second Bloom word. Eight ancestors per step (see `PathScan`).
+        if self.scan.any_match(n, ab, aw, e.min_stones, e.bloom, e.sig) {
+            self.stats.reject_bloom += 1;
+            return false;
         }
         self.stats.reuse_checked += 1;
         true
@@ -1211,12 +1240,13 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
     /// undecided, else `(winner, Some(territory))` when the pure-eye certificate is
     /// superko-safe on this path (see [`Self::static_leaf_terr`]) or
     /// `(winner, None)` when it is not. Only undecided verdicts are cached.
-    fn static_eval(&mut self, key: u64) -> Option<(Color, Option<u64>)> {
+    fn static_eval(&mut self, key: u64, mbd: Option<bool>) -> Option<(Color, Option<u64>)> {
         if self.cfg.no_static {
             return None;
         }
         let k2 = self.cfg.komi_times_two;
-        if !sanko_core::may_be_decided(&self.pos, k2)
+        // `mbd`: `may_be_decided` of this position, when the parent's `DecideMap` gave it.
+        if !mbd.unwrap_or_else(|| sanko_core::may_be_decided(&self.pos, k2))
             || self.sc.is_undecided(key)
         {
             return None;
@@ -1540,7 +1570,7 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
 
     /// Classify the current position (a freshly generated child): terminal,
     /// static, TT proof, or unproven with stored/initial numbers.
-    fn classify(&mut self, mv_code: u8) -> Child {
+    fn classify(&mut self, mv_code: u8, mbd: Option<bool>, chains: Option<(ChainStats, ChainStats)>) -> Child {
         self.stats.children += 1;
         let (canon, sym) = self.canon();
         let key = self.key_of(canon);
@@ -1621,7 +1651,7 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
             solved(&mut c, w == stm, Attrs::empty::<NPOINTS>());
             return c;
         }
-        if let Some((w, terr)) = self.static_eval(key) {
+        if let Some((w, terr)) = self.static_eval(key, mbd) {
             if let Some(terr) = terr {
                 self.stats.static_leaves += 1;
                 let mut a = if w == stm { Attrs::empty::<NPOINTS>() } else { produced };
@@ -1666,7 +1696,8 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
                         return c;
                     }
                 }
-                let tkey = key ^ self.sig;
+                let (sig, sig2) = self.sig();
+                let tkey = key ^ sig;
                 c.key = tkey;
                 c.twin = true;
                 self.stats.tt_probes += 1;
@@ -1676,9 +1707,9 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
                         c.phi = from_tt(t.phi);
                         c.delta = from_tt(t.delta);
                         return c;
-                    } else if t.check != k2 ^ self.sig2 {
+                    } else if t.check != k2 ^ sig2 {
                         self.stats.check_mismatch += 1;
-                    } else if t.many && t.sym == sym && t.sig == self.sig {
+                    } else if t.many && t.sym == sym && t.sig == sig {
                         // Same canonical key, path signature and frame: the
                         // same raw board with the same set of earlier boards,
                         // i.e. the identical superko game. (A mirror image of
@@ -1700,11 +1731,12 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
                 c.delta = from_tt(e.delta);
                 if e.twinned {
                     self.stats.tt_probes += 1;
-                    if let Some(t) = self.tt.probe(key ^ self.sig)
+                    let (sig, sig2) = self.sig();
+                    if let Some(t) = self.tt.probe(key ^ sig)
                         && t.status != PnStatus::Unproven
-                        && t.check == self.key2(sym) ^ self.sig2
+                        && t.check == self.key2(sym) ^ sig2
                     {
-                        if t.many && t.sym == sym && t.sig == self.sig {
+                        if t.many && t.sym == sym && t.sig == sig {
                             self.stats.twin_hits += 1;
                             let a = self.attrs_of(&t, sym);
                             solved(&mut c, t.status == PnStatus::Win, a);
@@ -1722,7 +1754,7 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
             && c.phi != 0
             && c.delta != 0
         {
-            (c.phi, c.delta) = self.learned_prior(&w, stm);
+            (c.phi, c.delta) = self.learned_prior(&w, stm, chains);
         }
         c
     }
@@ -1732,13 +1764,49 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
     /// same with `1 − p` for the disproof number. Always in `[1, 2^40]`, whatever
     /// the weights and scale (NaN casts to 0): an unsolved child must never get
     /// 0 or the solved value.
-    fn learned_prior(&self, weights: &[f32; PRIOR_FEATURES], stm: Color) -> (u64, u64) {
-        let logit: f32 = weights.iter().zip(self.prior_features().iter()).map(|(a, b)| a * b).sum();
+    ///
+    /// The numbers depend only on the integer counts behind the features (the
+    /// weights, scale and komi are fixed for a run), so they are memoized per
+    /// worker by those counts: a hit skips the dot product, `exp` and both `ln`
+    /// and returns exactly what the computation would.
+    fn learned_prior(
+        &mut self,
+        weights: &[f32; PRIOR_FEATURES],
+        stm: Color,
+        chains: Option<(ChainStats, ChainStats)>,
+    ) -> (u64, u64) {
+        let k = self.prior_counts(chains);
+        // The counts packed into two words (independent shifts, no serial chain):
+        // Black to move (1 bit), five point counts (7 bits each, at most 64),
+        // four chain counts (6 bits, at most 32), and the two liberty sums.
+        let lo = u64::from(k[0])
+            | u64::from(k[1]) << 1
+            | u64::from(k[2]) << 8
+            | u64::from(k[3]) << 15
+            | u64::from(k[4]) << 22
+            | u64::from(k[5]) << 29
+            | u64::from(k[6]) << 36
+            | u64::from(k[7]) << 42
+            | u64::from(k[8]) << 48
+            | u64::from(k[9]) << 54;
+        let hi = u64::from(k[10]) | u64::from(k[11]) << 32;
+        // Every field fits on boards of at most 64 points; the check keeps the key exact regardless.
+        let fits = (k[0] | k[1] | k[2] | k[3] | k[4] | k[5]) < 128 && (k[6] | k[7] | k[8] | k[9]) < 64;
+        let slot = ((lo ^ hi.rotate_left(29)).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> (64 - PRIOR_MEMO_BITS)) as usize;
+        let e = self.prior_memo[slot];
+        if fits && e.0 == lo && e.1 == hi {
+            return (e.2, e.3);
+        }
+        let logit: f32 = weights.iter().zip(self.features_of(&k).iter()).map(|(a, b)| a * b).sum();
         let p_black = 1.0 / (1.0 + (-logit).exp());
         let win = if stm == Color::Black { p_black } else { 1.0 - p_black }.clamp(1e-4, 1.0 - 1e-4);
         let scale = self.cfg.prior_scale;
         let number = |x: f32| (x.round() as u64).clamp(1, 1 << 40);
-        (number(scale.mul_add(-win.ln(), 1.0)), number(scale.mul_add(-(1.0 - win).ln(), 1.0)))
+        let r = (number(scale.mul_add(-win.ln(), 1.0)), number(scale.mul_add(-(1.0 - win).ln(), 1.0)));
+        if fits {
+            self.prior_memo[slot] = (lo, hi, r.0, r.1);
+        }
+        r
     }
 
     /// Features of the current position for the learned prior, from Black's
@@ -1747,60 +1815,63 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
     /// with two liberties of each colour, and liberties of each colour. Counts
     /// are scaled by the number of points (or by 4 for chain counts).
     fn prior_features(&self) -> [f32; PRIOR_FEATURES] {
+        self.features_of(&self.prior_counts(None))
+    }
+
+    /// The integer counts behind [`Self::prior_features`]: Black to move,
+    /// stones of each colour, White's black-free area, eye points of each
+    /// colour, chains in atari and with two liberties of each colour, and
+    /// liberties of each colour.
+    /// `chains`: the chain statistics `(Black's, White's)` when the parent's
+    /// [`MoveMap`] gave them.
+    fn prior_counts(&self, chains: Option<(ChainStats, ChainStats)>) -> [u32; 12] {
         let b = self.pos.board();
-        let n = NPOINTS as f32;
         let black = b.stones(Color::Black).bits();
         let white = b.stones(Color::White).bits();
         let empt = b.empties().bits();
-        let (ba, b2, bl) = chain_stats::<COLS, NPOINTS>(black, empt);
-        let (wa, w2, wl) = chain_stats::<COLS, NPOINTS>(white, empt);
+        let ((ba, b2, bl), (wa, w2, wl)) = chains
+            .unwrap_or_else(|| (chain_stats::<COLS, NPOINTS>(black, empt), chain_stats::<COLS, NPOINTS>(white, empt)));
         let near_black = sanko_core::dilate_bits::<COLS, NPOINTS>(black);
         let space = (empt | white) & !near_black;
         let white_eyes = empt & !sanko_core::neighbors_bits::<COLS, NPOINTS>(empt | black);
         let black_eyes = empt & !sanko_core::neighbors_bits::<COLS, NPOINTS>(empt | white);
-        let c = |x: u32| x as f32 / n;
         [
-            1.0,
-            f32::from(u8::from(self.pos.to_move() == Color::Black)),
-            self.cfg.komi_times_two as f32 / (2.0 * n),
-            c(black.count_ones()),
-            c(white.count_ones()),
-            c(space.count_ones()),
-            c(white_eyes.count_ones()),
-            c(black_eyes.count_ones()),
-            ba as f32 / 4.0,
-            wa as f32 / 4.0,
-            b2 as f32 / 4.0,
-            w2 as f32 / 4.0,
-            c(bl),
-            c(wl),
+            u32::from(self.pos.to_move() == Color::Black),
+            black.count_ones(),
+            white.count_ones(),
+            space.count_ones(),
+            white_eyes.count_ones(),
+            black_eyes.count_ones(),
+            ba,
+            wa,
+            b2,
+            w2,
+            bl,
+            wl,
         ]
     }
 
-    /// Is `p` a single-point eye of `color` (all on-board neighbours are its
-    /// stones and at most one diagonal, or none on the edge, is hostile)?
-    fn is_own_eye(&self, p: Point<ROWS, COLS>, color: Color) -> bool {
-        let board = self.pos.board();
-        for n in p.neighbors().into_iter().flatten() {
-            if board.at(n) != Some(color) {
-                return false;
-            }
-        }
-        let (r, c) = (p.row() as isize, p.col() as isize);
-        let mut bad = 0;
-        let mut edge = false;
-        for (dr, dc) in [(-1, -1), (-1, 1), (1, -1), (1, 1)] {
-            let (rr, cc) = (r + dr, c + dc);
-            if rr < 0 || cc < 0 || rr >= ROWS as isize || cc >= COLS as isize {
-                edge = true;
-                continue;
-            }
-            let q = Point::<ROWS, COLS>::new_unchecked(rr as usize, cc as usize);
-            if board.at(q) == Some(color.opponent()) {
-                bad += 1;
-            }
-        }
-        if edge { bad == 0 } else { bad <= 1 }
+    /// The prior's features from [`Self::prior_counts`] (scaled by the number of
+    /// points, chain counts by 4).
+    fn features_of(&self, k: &[u32; 12]) -> [f32; PRIOR_FEATURES] {
+        let n = NPOINTS as f32;
+        let c = |x: u32| x as f32 / n;
+        [
+            1.0,
+            f32::from(k[0] as u8),
+            self.cfg.komi_times_two as f32 / (2.0 * n),
+            c(k[1]),
+            c(k[2]),
+            c(k[3]),
+            c(k[4]),
+            c(k[5]),
+            k[6] as f32 / 4.0,
+            k[7] as f32 / 4.0,
+            k[8] as f32 / 4.0,
+            k[9] as f32 / 4.0,
+            c(k[10]),
+            c(k[11]),
+        ]
     }
 
     /// Generate and classify all children of the current node into `kids`.
@@ -1810,9 +1881,16 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
         kids.clear();
         let stm = self.pos.to_move();
         let empties = self.pos.board().empties();
+        // Legality and captures of every stone move, from one analysis of the chains.
+        let mm = {
+            let b = self.pos.board();
+            MoveMap::new::<COLS, NPOINTS>(b.stones(stm).bits(), b.stones(stm.opponent()).bits())
+        };
         if self.cfg.prefetch {
-            self.prefetch_children(stm, empties.bits());
+            self.prefetch_children(stm, &mm);
         }
+        // `may_be_decided` of every child at once (see `DecideMap`).
+        let dm = (!self.cfg.no_static).then(|| DecideMap::new(&self.pos, self.cfg.komi_times_two));
         let mut excl = Target::None;
         let mut merged = false;
         let prune_eyes = self.cfg.prune_for == Some(stm);
@@ -1824,6 +1902,13 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
             // Only the side to move's analysis is needed.
             let t = sanko_core::pure_eye_analysis_of(self.pos.board(), stm).1.bits();
             if self.path[self.path.len() - 1].cap[stm as usize] & t == 0 { t } else { 0 }
+        } else {
+            0
+        };
+        // The pruned side's own single-point eyes, for every point at once.
+        let prunable = if prune_eyes {
+            let b = self.pos.board();
+            own_terr | sanko_core::own_eye_bits::<ROWS, COLS, NPOINTS>(b.stones(stm).bits(), b.stones(stm.opponent()).bits())
         } else {
             0
         };
@@ -1853,7 +1938,7 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
                     }
                 }
                 let p = Point::<ROWS, COLS>::from_index_unchecked(idx);
-                if prune_eyes && ((own_terr >> idx) & 1 != 0 || self.is_own_eye(p, stm)) {
+                if (prunable >> idx) & 1 != 0 {
                     if self.cfg.keep_tempo && !tempo_kept {
                         tempo_kept = true;
                         is_tempo = true;
@@ -1864,7 +1949,30 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
                 }
                 Move::Stone(p)
             };
-            let st = match self.do_move(mv) {
+            let mbd = match mv {
+                Move::Stone(p) => dm.map(|d| d.stone::<COLS, NPOINTS>(p.index(), mm.captures(p.index()))),
+                Move::Pass => dm.map(|d| d.pass()),
+            };
+            // The child's chain statistics (Black's, White's) from the parent's chains.
+            let chains = match mv {
+                Move::Stone(p) if self.cfg.prior_weights.is_some() => mm
+                    .child_stats::<COLS, NPOINTS>(p.index())
+                    .map(|(own, opp)| if stm == Color::Black { (own, opp) } else { (opp, own) }),
+                _ => None,
+            };
+            let played = match mv {
+                Move::Stone(p) => {
+                    let idx = p.index();
+                    if (mm.legal >> idx) & 1 == 0 {
+                        // Suicide: an illegal move does not use up the kept tempo move.
+                        tempo_kept &= !is_tempo;
+                        continue;
+                    }
+                    self.do_move_known(p, mm.captures(idx))
+                }
+                Move::Pass => self.do_move(mv),
+            };
+            let st = match played {
                 Ok(st) => st,
                 Err(e) => {
                     // an illegal move does not use up the kept tempo move
@@ -1880,7 +1988,7 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
                     continue;
                 }
             };
-            let c = self.classify(mv.encode() as u8);
+            let c = self.classify(mv.encode() as u8, mbd, chains);
             self.undo(mv, &st);
             kids.push(c);
             if c.delta == 0 && !self.list_all {
@@ -1906,27 +2014,23 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
     /// Load the TT bucket and static-cache slot of every stone child (computed
     /// without playing the move) so the later probes hit warm lines. The
     /// independent loads overlap instead of missing one after another.
-    fn prefetch_children(&self, stm: Color, empties: u64) {
+    fn prefetch_children(&self, stm: Color, mm: &MoveMap) {
         let opp = stm.opponent();
         let child_stm = match opp {
             Color::Black => STM_BLACK,
             Color::White => STM_WHITE,
         };
-        let mut cand = empties;
+        let mut cand = mm.legal;
         while cand != 0 {
             let idx = cand.trailing_zeros() as usize;
             cand &= cand - 1;
-            let p = Point::<ROWS, COLS>::from_index_unchecked(idx);
-            let Some((caps, _)) = self.pos.preview_stone(p) else { continue };
-            let mut canon = u64::MAX;
-            for s in 0..self.nsym {
-                let mut h = self.sym_hashes[s] ^ Board::<ROWS, COLS, LANES, NPOINTS>::sym_zobrist(s, idx, stm);
-                for q in &caps {
-                    h ^= Board::<ROWS, COLS, LANES, NPOINTS>::sym_zobrist(s, q, opp);
-                }
-                canon = canon.min(h);
+            let mut h = self.sym_hashes.xor(Board::<ROWS, COLS, LANES, NPOINTS>::sym_lanes(idx, stm));
+            let mut caps = mm.captures(idx);
+            while caps != 0 {
+                h = h.xor(Board::<ROWS, COLS, LANES, NPOINTS>::sym_lanes(caps.trailing_zeros() as usize, opp));
+                caps &= caps - 1;
             }
-            let key = canon ^ child_stm;
+            let key = h.min_first(self.lane_mask()).0 ^ child_stm;
             self.tt.touch(key);
             self.sc.touch(key);
         }
@@ -1935,9 +2039,10 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
     /// The current board as a one-board attribute set.
     fn board_attrs(&self) -> Attrs {
         let top = self.path[self.path.len() - 1];
+        let (bloom, bloom2) = self.scan.top_bloom();
         Attrs {
-            bloom: bloom_pair(top.canon).0,
-            bloom2: bloom_pair(top.canon).1,
+            bloom,
+            bloom2,
             target: Target::None,
             min_stones: top.stones,
             ab: top.black,
@@ -1951,7 +2056,7 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
     /// bookkeeping changes.
     const fn win_attrs(&self, a: Attrs) -> Attrs {
         Attrs {
-            target: a.target.without(self.sym_hashes[0]),
+            target: a.target.without(self.sym_hashes.0[0]),
             ..a
         }
     }
@@ -1961,7 +2066,7 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
     fn loss_attrs(&self, a: Attrs) -> Attrs {
         let a = if self.pos.consecutive_passes() == 0 { a.join(self.board_attrs()) } else { a };
         Attrs {
-            target: a.target.without(self.sym_hashes[0]),
+            target: a.target.without(self.sym_hashes.0[0]),
             ..a
         }
     }
@@ -1980,7 +2085,7 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
         e.phi = if win { 0 } else { TT_INF };
         e.delta = if win { TT_INF } else { 0 };
         e.bloom = attrs.bloom;
-        e.sig = self.sig;
+        e.sig = self.sig().0;
         e.sym = sym;
         e.pv = pv;
         e.min_stones = attrs.min_stones;
@@ -2023,8 +2128,9 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
             || (!self.tt.wide() && e.terr >> 32 != 0)
             || self.cfg.exact_only
         {
-            e.key = c.base_key ^ self.sig;
-            e.check ^= self.sig2;
+            let (sig, sig2) = self.sig();
+            e.key = c.base_key ^ sig;
+            e.check ^= sig2;
             e.many = true;
             self.tt.store(&e);
             if !c.twin {
@@ -2053,7 +2159,7 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
     /// A later proof from another path may replace it, which costs only time.
     fn store_alternate(&mut self, e: &mut PnEntry, base_key: u64) {
         // The slot is chosen by the path signature (`e.sig` holds the second Bloom word).
-        e.key = base_key ^ ALT_KEYS[(self.sig >> 7) as usize % ALT_KEYS.len()];
+        e.key = base_key ^ ALT_KEYS[(self.sig().0 >> 7) as usize % ALT_KEYS.len()];
         e.many = false;
         self.tt.store(e);
         self.stats.alt_stores += 1;
@@ -2339,7 +2445,12 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
         let smv = Move::<ROWS, COLS>::decode(src as usize)?;
         self.shadow_pos.clone_from(&self.pos);
         let su = self.shadow_pos.play(smv, &mut self.shadow_hist).ok()?;
-        let ssig = if matches!(smv, Move::Stone(_)) { self.sig ^ Self::sig_terms(self.shadow_pos.board().hash(), self.shadow_pos.board().hash2()).0 } else { self.sig };
+        let path_sig = self.sig().0;
+        let ssig = if matches!(smv, Move::Stone(_)) {
+            path_sig ^ Self::sig_terms(self.shadow_pos.board().hash(), self.shadow_pos.board().hash2()).0
+        } else {
+            path_sig
+        };
         let mv = Move::<ROWS, COLS>::decode(target.mv as usize).expect("valid move code");
         let st = self.do_move(mv).expect("child move was legal at generation");
         let mut budget = self.cfg.simulate;
@@ -2370,7 +2481,7 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
         let st = self.do_move(mv).ok()?;
         let r = if let Ok(su) = self.shadow_pos.play(mv, &mut self.shadow_hist) {
             let s2 = if matches!(mv, Move::Stone(_)) { ssig ^ Self::sig_terms(self.shadow_pos.board().hash(), self.shadow_pos.board().hash2()).0 } else { ssig };
-            let c = self.classify(hint as u8);
+            let c = self.classify(hint as u8, None, None);
             let r = if c.delta == 0 {
                 // A leaf or stored proof: the side to move there loses.
                 Some(c.attrs)
@@ -2495,9 +2606,10 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
                 return Some(e);
             }
         }
+        let (sig, sig2) = self.sig();
         self.tt
-            .probe(key ^ self.sig)
-            .filter(|e| e.status == PnStatus::Win && e.many && e.check == k2 ^ self.sig2 && e.sym == sym && e.sig == self.sig)
+            .probe(key ^ sig)
+            .filter(|e| e.status == PnStatus::Win && e.many && e.check == k2 ^ sig2 && e.sym == sym && e.sig == sig)
     }
 
     /// The winning move of `stored_win`, mapped back to the current frame.

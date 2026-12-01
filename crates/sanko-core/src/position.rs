@@ -257,6 +257,45 @@ impl<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: us
         Ok(())
     }
 
+    /// Play a stone at `p` whose captures `caps` are known and which is known
+    /// not to be suicide (see [`crate::MoveMap`]): only positional superko is
+    /// checked. Otherwise exactly [`Self::play`] of `Move::Stone(p)`.
+    ///
+    /// # Errors
+    /// [`PlayError::PositionalSuperko`] if the resulting board occurred on the path.
+    pub fn play_known(
+        &mut self,
+        p: Point<ROWS, COLS>,
+        caps: BitBoard<LANES>,
+        history: &mut HashHistory,
+    ) -> Result<UndoInfo<ROWS, COLS, LANES, NPOINTS>, PlayError> {
+        debug_assert!(self.board.at(p).is_none(), "play_known onto an occupied point");
+        let prev_board = self.board;
+        let prev_to_move = self.to_move;
+        let prev_consecutive_passes = self.consecutive_passes;
+        let opp = self.to_move.opponent();
+        self.board.place(p, self.to_move);
+        for idx in &caps {
+            self.board.remove(Point::<ROWS, COLS>::from_index_unchecked(idx), opp);
+        }
+        debug_assert!(chain_has_liberty(&self.board, p), "play_known of a suicide");
+        let new_key = self.board.key();
+        if history.contains(new_key) {
+            self.board = prev_board;
+            return Err(PlayError::PositionalSuperko);
+        }
+        self.consecutive_passes = 0;
+        self.to_move = opp;
+        history.push(new_key);
+        Ok(UndoInfo {
+            prev_board,
+            prev_to_move,
+            prev_consecutive_passes,
+            pushed_hash: Some(new_key),
+            captures: caps,
+        })
+    }
+
     fn play_stone(
         &mut self,
         p: Point<ROWS, COLS>,

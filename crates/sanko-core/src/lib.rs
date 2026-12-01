@@ -14,6 +14,8 @@ mod bitboard;
 mod board;
 mod color;
 mod history;
+mod lanes;
+mod movemap;
 mod mv;
 mod point;
 mod position;
@@ -30,12 +32,14 @@ pub use bitboard::BitBoard;
 pub use board::Board;
 pub use color::Color;
 pub use history::HashHistory;
+pub use lanes::Lanes8;
+pub use movemap::{ChainStats, MoveMap};
 pub use mv::Move;
 pub use point::Point;
 pub use position::{PlayError, Position, UndoInfo};
 pub use pure_eye::{PureEyeAnalysis, pure_eye_analysis, pure_eye_analysis_of, secure_upper_bound};
 pub use rng::Rng;
-pub use safety::{may_be_decided, statically_decided, statically_decided_life};
+pub use safety::{DecideMap, may_be_decided, no_cut_points, statically_decided, statically_decided_life};
 pub use score::{area_score, atari_dead, set_atari_dead, terminal_winner};
 pub use symmetry::Symmetry;
 pub use zobrist::{PASS_KEY, STM_BLACK, STM_WHITE};
@@ -52,6 +56,21 @@ pub const fn neighbors_bits<const COLS: usize, const NPOINTS: usize>(v: u64) -> 
 #[must_use]
 pub const fn dilate_bits<const COLS: usize, const NPOINTS: usize>(v: u64) -> u64 {
     v | topology::neighbors_bits::<COLS, NPOINTS>(v)
+}
+
+/// The 4-connected components of `set` (raw bits of a board of at most 64
+/// points), written to `out[..n]` in no particular order; returns `n`.
+#[must_use]
+pub fn components_bits<const COLS: usize, const NPOINTS: usize>(set: u64, out: &mut [u64; 64]) -> usize {
+    topology::components_bits::<COLS, NPOINTS>(set, out)
+}
+
+/// The single-point eyes of a colour on every point at once (raw bits of a
+/// board of at most 64 points), see `topology::own_eye_bits`.
+#[inline]
+#[must_use]
+pub const fn own_eye_bits<const ROWS: usize, const COLS: usize, const NPOINTS: usize>(own: u64, opp: u64) -> u64 {
+    topology::own_eye_bits::<ROWS, COLS, NPOINTS>(own, opp)
 }
 
 /// `b` ∪ its orthogonal neighbours (4-connected dilation), within the board.
