@@ -1,0 +1,21 @@
+sanko 0.5.5 (source d2a2d6ab7a9cdf11): --rows 5 --cols 7 --komi 9.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 32 --sc-log 32 --threads 192 --checkpoint ckpt/5x7-k9.5w.ckpt --checkpoint-every 1d --stop-after 9d20h --snapshot-at-end
+solving 5x7 komi=9.5 (tt 2^31 buckets = 1179648 MB, eps=0.15, prune_for=Some(White), threads=192, vl_free=24, prior=learned(scale 64)) ...
+pv (18 plies): 22 23 10 21 30 32 35 11 06 31 15 41 33 01 13 20 03 12
+pv end: Position<5x7> to_move=Black passes=0
+. O . X . . X
+X O O X . X .
+O O . O . . .
+X O O X . X .
+. O . . . . .
+winner: Some(White)   nodes: 3531708583310   children: 63727117786052   elapsed: 191775.656s   nodes/s: 18415834
+leaves: terminal=1998964649361 static=134444403172   tt: probes=61699701300964 hits=9201851394317   max_ply=84   sym_merged=951116
+ghi: proofs_stored=259189413996 reused=1404807089750  reject target=0 bloom=35314530606  twin hits=300044582 stores=1535529166 frame-rejects=12  psk_exclusions=22561186952
+static: rejected (superko-unsafe on path)=75172324741  transfers rejected by territory=14514491680  territory-pruned moves=88092446538
+128-bit proof check: mismatches=13474  proofs with one target: 1233239566
+path-specific proofs: two-targets=160759915  symmetry-merge=255  from-table=153244386  alternates: twin-child=4720869598  base-taken=8269245  stored=4729138843 reused=4175803822
+simulation: attempts=217904057708 successes=68170524980 nodes=694651239059
+closed-region solver leaves: 3886247746  failures [unused, too big, <2 pure eyes, local loss]: [0, 29641233622, 0, 59198939252]
+first-visit expansions: 2573921750124 of 3531708583310 (1.37x revisit factor)
+root moves: 23:9994240:660602880 13:0:inf 22:0:inf 12:13942784:1463812096 03:2695168:1163919360 21:6:164 02:0:inf 11:16564224:239075328 01:0:inf 20:1372160:720371712 10:5:182 00:0:inf pass:0:inf
+checkpoint: 0 snapshots written to ckpt/5x7-k9.5w.ckpt
+checkpoint: the last snapshot failed: ckpt/5x7-k9.5w.ckpt.tmp: File too large (os error 27)

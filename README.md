@@ -14,22 +14,32 @@ A learned prior (a logistic model over cheap board features) orders the search, 
 
 ## New Board Values
 
-The value of a board is Black's winning margin with optimal play under PSK. It is established by a Black win at komi `v - 0.5` and a White win at komi `v + 0.5`.
+The value of a board is Black's winning margin with optimal play under PSK. It is established by a Black win at komi `v - 0.5` and a White win at komi `v + 0.5`. The table lists the boards of 4 to 35 points with at most 19 columns that have a value or a bound.
 
-| Board | Value | Board | Value | Board | Value | Board | Value |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1×10 | 1 | 2×10 | 4 | 3×7 | 21 | 4×5 | 20 |
-| 1×11 | 2 | 2×11 | 6 | 3×8 | 24 | 4×6 | 8 |
-| 1×12 | 2 | 2×12 | 4\* | 3×9 | 5 | 4×7 | 12 |
-| 1×13 | 0\* | 2×13 | 6\* | 3×10 | 8\* | 4×8 | 6\* |
-| 1×14 | 1\* | 2×14 | 4\* | 3×11 | 9\* | 5×5 | 25 |
-| 1×15 | 2\* | 2×15 | 6\* | | | 5×6 | 4 |
-| 1×16 | 1\* | 2×16 | 4\* | | | | |
-| 1×17 | 0\* | | | | | | |
-| 1×18 | 1\* | | | | | | |
-| 1×19 | 2\* | | | | | | |
+| n | 1×n | 2×n | 3×n | 4×n | 5×n |
+| :-: | :-: | :-: | :-: | :-: | :-: |
+| 2 | | 1 | | | |
+| 3 | | 0 | 9 | | |
+| 4 | 4 | 8 | 4 | 2 | |
+| 5 | 0 | 10 | 15 | **20** | 25 |
+| 6 | 1 | 12 | 18 | **8** | **4** |
+| 7 | 2 | 14 | **21** | **12**† | ≤ **9**\* |
+| 8 | 3 | 16 | **24** | **6**\* | |
+| 9 | 0 | 18 | **5** | | |
+| 10 | **1** | **4** | **8**\* | | |
+| 11 | **2** | **6** | **9**\* | | |
+| 12 | **2** | **4**\* | | | |
+| 13 | **0**\* | **6**\* | | | |
+| 14 | **1**\* | **4**\* | | | |
+| 15 | **2**\* | **6**\* | | | |
+| 16 | **1**\* | **4**\* | | | |
+| 17 | **0**\* | | | | |
+| 18 | **1**\* | | | | |
+| 19 | **2**\* | | | | |
 
-Every value except that of 5×5 is new under PSK. Earlier solutions of these boards used basic ko (MIGOS, van der Werf and Winands 2009). Values marked with \* had no earlier value under any rules: MIGOS stopped at 1×12 and 2×11, and for 3×10 it found only the lower bound 6. The linear values from 1×9 to 1×15 repeat 0, 1, 2, 2 with period four, but 1×16 is worth 1, not 2, and 1×17, 1×18 and 1×19 return to the pattern with 0, 1 and 2. 4×8, 3×11, 2×16 and 1×19 were solved after the paper, each side on one machine. On 4×8, Black wins at komi 5.5 with D3 in 8.6 hours and White at 6.5 in 6.1 hours (Sanko 0.5.1). On 3×11, Black wins at komi 8.5 with E2 in 49 hours (0.5.1) and White at 9.5 (0.5.3). On 2×16, Black wins at komi 3.5 with H2 in 45 hours and White at 4.5 in 89 hours (0.5.1), so the 2×n values alternate between 4 and 6 from 2×10 to 2×16. On 1×19, Black wins at komi 1.5 with B1 in 54 hours (0.5.3, with ε = 2.0 for the last 6 of them) and White at 2.5 in 46 hours (0.5.5, ε = 1.0). At 32 and 33 points they are the first boards above 30 points with a value under any rules (MIGOS covered boards of up to 30 points). On the boards that both rule sets cover, the PSK value equals the basic-ko value, except on 4×7, which is worth 28 under basic ko but only 12 under PSK. Smaller boards agree with the literature.
+**Bold**: first value under PSK, by Sanko. \*: no earlier value under any rules. †: differs from the basic-ko value (28 on 4×7). ≤: upper bound so far. Plain values were known before or are small boards that agree with the literature.
+
+Where bold boards had earlier solutions, they used basic ko (MIGOS, van der Werf and Winands 2009). Values marked with \* had no earlier value under any rules: MIGOS stopped at 1×12 and 2×11, and for 3×10 it found only the lower bound 6. The linear values from 1×9 to 1×15 repeat 0, 1, 2, 2 with period four, but 1×16 is worth 1, not 2, and 1×17, 1×18 and 1×19 return to the pattern with 0, 1 and 2. 4×8, 3×11, 2×16 and 1×19 were solved after the paper, each side on one machine. On 4×8, Black wins at komi 5.5 with D3 in 8.6 hours and White at 6.5 in 6.1 hours (Sanko 0.5.1). On 3×11, Black wins at komi 8.5 with E2 in 49 hours (0.5.1) and White at 9.5 (0.5.3). On 2×16, Black wins at komi 3.5 with H2 in 45 hours and White at 4.5 in 89 hours (0.5.1), so the 2×n values alternate between 4 and 6 from 2×10 to 2×16. On 1×19, Black wins at komi 1.5 with B1 in 54 hours (0.5.3, with ε = 2.0 for the last 6 of them) and White at 2.5 in 46 hours (0.5.5, ε = 1.0). At 32 and 33 points they are the first boards above 30 points with a value under any rules (MIGOS covered boards of up to 30 points). On 5×7, at 35 points, White wins at komi 9.5 in 53 hours (0.5.5, pruned for White), so its value is at most 9. On the boards that both rule sets cover, the PSK value equals the basic-ko value, except on 4×7, which is worth 28 under basic ko but only 12 under PSK. Smaller boards agree with the literature.
 
 [`results/`](results/) holds the output of every run behind these values. The first line of each log names the build (version and a fingerprint of the solver source) and the full command line.
 
@@ -97,7 +107,7 @@ On a terminal, Sanko shows a live panel and board diagrams. With `--plain`, or w
 | `--snapshot-file-gib G` | with `--checkpoint`: write each snapshot as files of at most G GiB (`PATH`, `PATH.1`, ...) for file systems that refuse larger files, found again from the snapshot's header (from version 0.5.7) |
 | `--stop-after D` | stop after D of wall time (such as 9d23h), with a last snapshot when writing them (exit code 75) |
 
-The reported runs use `--regions --region-interior 8 --keep-tempo` with the defaults otherwise, which included `--eps 0.3` up to version 0.5.2. Pass `--eps 0.3` to repeat their exact expansion counts with a later version. The winners do not depend on it. From version 0.5.5, pruned parallel runs let up to an eighth of the threads work in the same child at the pruned side's nodes (`--vl-free`), which took 49% to 90% of the time of 0.5.4 on six pruned problems with 192 threads. `--vl-free 0` restores the earlier selection. From version 0.5.6, boards of one row default to `--eps 2.0`: their long games with near-equal moves made 0.15 search the same lines hundreds of times, and 2.0 solved 1×18 Black at komi 0.5 in 10 minutes against more than 2 hours with 0.15 (128 threads) and 1×17 White at 0.5 in 2.6 h against 17.4 h for the earlier reported run, while boards with more rows are slower with it. The paper's runs were made with versions 0.4.1 and 0.4.2, before simulation, so later versions find the same values with fewer expansions. Boards of up to 25 points use `--pn-tt-log 30 --proof-log 31 --sc-log 30` (about 0.45 TiB), larger boards `--pn-tt-log 31 --proof-log 31 --sc-log 29`. 4×8, 3×11 and 2×16 were solved with 0.5.1 and 0.5.3 and `--pn-tt-log 31 --proof-log 32 --sc-log 32` (about 0.9 TiB), as was Black's side of 1×19, and White's side of 1×19 with 0.5.5, `--pn-tt-log 30 --proof-log 31 --sc-log 30` and 128 threads. On multi-socket machines, run under `numactl --interleave=all`. Parallel runs are not deterministic, so expansion counts vary between runs while the winner does not. Serial runs are deterministic.
+The reported runs use `--regions --region-interior 8 --keep-tempo` with the defaults otherwise, which included `--eps 0.3` up to version 0.5.2. Pass `--eps 0.3` to repeat their exact expansion counts with a later version. The winners do not depend on it. From version 0.5.5, pruned parallel runs let up to an eighth of the threads work in the same child at the pruned side's nodes (`--vl-free`), which took 49% to 90% of the time of 0.5.4 on six pruned problems with 192 threads. `--vl-free 0` restores the earlier selection. From version 0.5.6, boards of one row default to `--eps 2.0`: their long games with near-equal moves made 0.15 search the same lines hundreds of times, and 2.0 solved 1×18 Black at komi 0.5 in 10 minutes against more than 2 hours with 0.15 (128 threads) and 1×17 White at 0.5 in 2.6 h against 17.4 h for the earlier reported run, while boards with more rows are slower with it. The paper's runs were made with versions 0.4.1 and 0.4.2, before simulation, so later versions find the same values with fewer expansions. Boards of up to 25 points use `--pn-tt-log 30 --proof-log 31 --sc-log 30` (about 0.45 TiB), larger boards `--pn-tt-log 31 --proof-log 31 --sc-log 29`. 4×8, 3×11 and 2×16 were solved with 0.5.1 and 0.5.3 and `--pn-tt-log 31 --proof-log 32 --sc-log 32` (about 0.9 TiB), as were Black's side of 1×19 and the 5×7 bound (0.5.5), and White's side of 1×19 with 0.5.5, `--pn-tt-log 30 --proof-log 31 --sc-log 30` and 128 threads. On multi-socket machines, run under `numactl --interleave=all`. Parallel runs are not deterministic, so expansion counts vary between runs while the winner does not. Serial runs are deterministic.
 
 Other commands:
 
