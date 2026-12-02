@@ -12,7 +12,8 @@ use anstyle::{AnsiColor, Style};
 use sanko_core::Color;
 use sanko_search::Progress;
 
-use crate::ui::{self, ACCENT, DIM, GOOD, LABEL, LAST, paint};
+use crate::TableBytes;
+use crate::ui::{self, ACCENT, DIM, GOOD, LABEL, LAST, SPINNER, paint};
 
 /// What the panel knows about the solve, set before it starts.
 pub(crate) struct Context {
@@ -21,13 +22,21 @@ pub(crate) struct Context {
     /// The root board, row-major from the top.
     pub(crate) cells: Vec<Option<Color>>,
     /// Bytes of the table's unproven part, its proof part and the static cache.
-    pub(crate) bytes: [u64; 3],
+    pub(crate) bytes: TableBytes,
+}
+
+/// A point of the history (at most one per second).
+#[derive(Clone, Copy)]
+struct Sample {
+    secs: f64,
+    nodes: u64,
+    root_phi: u64,
+    root_delta: u64,
 }
 
 struct State {
     ctx: Option<Context>,
-    /// `(seconds, expansions, root phi, root delta)`, at most one per second.
-    history: Vec<(f64, u64, u64, u64)>,
+    history: Vec<Sample>,
     /// Lines of the panel currently on the screen.
     drawn: usize,
     frame: usize,
@@ -35,7 +44,6 @@ struct State {
 
 static STATE: Mutex<State> = Mutex::new(State { ctx: None, history: Vec::new(), drawn: 0, frame: 0 });
 
-const SPINNER: [char; 10] = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
 const BLOCKS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
 /// Points of the sparklines.
 const SPARK: usize = 12;
@@ -52,8 +60,8 @@ pub(crate) fn start(ctx: Context) {
 /// Progress callback of a solve.
 pub(crate) fn progress(p: &Progress) {
     let Ok(mut st) = STATE.try_lock() else { return };
-    if st.history.last().is_none_or(|h| p.elapsed - h.0 >= 1.0) {
-        st.history.push((p.elapsed, p.nodes, p.root_phi, p.root_delta));
+    if st.history.last().is_none_or(|h| p.elapsed - h.secs >= 1.0) {
+        st.history.push(Sample { secs: p.elapsed, nodes: p.nodes, root_phi: p.root_phi, root_delta: p.root_delta });
     }
     st.frame += 1;
     let colour = anstream::AutoStream::choice(&std::io::stderr()) != anstream::ColorChoice::Never;
@@ -72,6 +80,16 @@ pub(crate) fn progress(p: &Progress) {
         drop(st);
         ui::solve_progress(p);
     }
+}
+
+/// Message callback of a solve: print the line above the panel (the next
+/// progress update draws the panel again below it).
+pub(crate) fn message(line: &str) {
+    let mut st = STATE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    erase(&mut st);
+    drop(st);
+    ui::clear_status();
+    write_raw(&format!("{line}\n"));
 }
 
 /// Remove the panel (or the one-line status).
@@ -120,7 +138,7 @@ fn write_raw(s: &str) {
     let _ = err.flush();
 }
 
-fn render(ctx: &Context, history: &[(f64, u64, u64, u64)], p: &Progress, width: usize, frame: usize) -> Vec<String> {
+fn render(ctx: &Context, history: &[Sample], p: &Progress, width: usize, frame: usize) -> Vec<String> {
     let rate = p.nodes as f64 / p.elapsed.max(1e-9);
     // All sparklines share one line: block characters on adjacent lines would
     // run into each other.
@@ -141,9 +159,9 @@ fn render(ctx: &Context, history: &[(f64, u64, u64, u64)], p: &Progress, width: 
     let root = format!(
         "    root φ {} {}   δ {} {}",
         paint(LABEL, lpad(&ui::pn(p.root_phi), 6)),
-        paint(ACCENT, lpad(&spark_log(&series(history, |h| h.2)), SPARK)),
+        paint(ACCENT, lpad(&spark_log(&series(history, |h| h.root_phi)), SPARK)),
         paint(LABEL, lpad(&ui::pn(p.root_delta), 6)),
-        paint(ACCENT, lpad(&spark_log(&series(history, |h| h.3)), SPARK))
+        paint(ACCENT, lpad(&spark_log(&series(history, |h| h.root_delta)), SPARK))
     );
     // The speed history only if it fits (the speed itself is on the first line).
     let with_speed = format!("{root}   speed {}", paint(ACCENT, lpad(&spark_linear(&rates(history)), SPARK)));
@@ -253,22 +271,14 @@ fn marks(ctx: &Context, p: &Progress) -> (Vec<Option<Mark>>, Option<Mark>) {
 }
 
 fn board_lines(ctx: &Context, marks: &[Option<Mark>]) -> Vec<String> {
-    let letters: String = (0..ctx.cols).map(|c| ui::column_letter(c).to_string()).collect::<Vec<_>>().join(" ");
-    let mut lines = vec![format!("       {}", paint(DIM, letters))];
-    for r in 0..ctx.rows {
-        let cells: Vec<String> = (0..ctx.cols)
-            .map(|c| {
-                let i = r * ctx.cols + c;
-                match (ctx.cells[i], marks[i]) {
-                    (Some(colour), _) => ui::stone(colour).to_string(),
-                    (None, Some(m)) => mark_glyph(m),
-                    (None, None) => paint(DIM, "·"),
-                }
-            })
-            .collect();
-        lines.push(format!("    {} {}", paint(DIM, format!("{:>2}", ctx.rows - r)), cells.join(" ")));
-    }
-    lines
+    ui::grid_lines(ctx.rows, ctx.cols, |r, c| {
+        let i = r * ctx.cols + c;
+        match (ctx.cells[i], marks[i]) {
+            (Some(colour), _) => ui::stone(colour).to_string(),
+            (None, Some(m)) => mark_glyph(m),
+            (None, None) => paint(DIM, "·"),
+        }
+    })
 }
 
 fn gauge_lines(ctx: &Context, p: &Progress) -> Vec<String> {
@@ -278,10 +288,10 @@ fn gauge_lines(ctx: &Context, p: &Progress) -> Vec<String> {
     };
     vec![
         paint(DIM, "tables"),
-        gauge("search", f.unproven, ctx.bytes[0]),
-        gauge("proofs", f.proofs, ctx.bytes[1]),
+        gauge("search", f.unproven, ctx.bytes.unproven),
+        gauge("proofs", f.proofs, ctx.bytes.proofs),
         paint(DIM, format!("        {:.0}% of the proofs path-specific", f.path_specific * 100.0)),
-        gauge("static", p.static_fill, ctx.bytes[2]),
+        gauge("static", p.static_fill, ctx.bytes.static_cache),
     ]
 }
 
@@ -303,17 +313,17 @@ fn lpad(s: &str, n: usize) -> String {
 }
 
 /// The last value of each of up to `SPARK` equal stretches of the history.
-fn series(history: &[(f64, u64, u64, u64)], value: impl Fn(&(f64, u64, u64, u64)) -> u64) -> Vec<u64> {
+fn series(history: &[Sample], value: impl Fn(&Sample) -> u64) -> Vec<u64> {
     stretches(history.len()).into_iter().map(|(_, end)| value(&history[end])).collect()
 }
 
 /// Expansions per second over each stretch of the history.
-fn rates(history: &[(f64, u64, u64, u64)]) -> Vec<f64> {
+fn rates(history: &[Sample]) -> Vec<f64> {
     stretches(history.len())
         .into_iter()
         .map(|(start, end)| {
             let (a, b) = (&history[start], &history[end]);
-            (b.1 - a.1) as f64 / (b.0 - a.0).max(1e-9)
+            (b.nodes - a.nodes) as f64 / (b.secs - a.secs).max(1e-9)
         })
         .collect()
 }
@@ -377,11 +387,12 @@ mod tests {
 
     #[test]
     fn sparklines_keep_their_width_while_the_history_grows() {
-        let history: Vec<(f64, u64, u64, u64)> =
-            (0..40u32).map(|i| (f64::from(i), 1000 * u64::from(i), 7 + u64::from(i), 99)).collect();
+        let history: Vec<Sample> = (0..40u32)
+            .map(|i| Sample { secs: f64::from(i), nodes: 1000 * u64::from(i), root_phi: 7 + u64::from(i), root_delta: 99 })
+            .collect();
         for n in 0..history.len() {
             let h = &history[..n];
-            assert_eq!(lpad(&spark_log(&series(h, |x| x.2)), SPARK).chars().count(), SPARK);
+            assert_eq!(lpad(&spark_log(&series(h, |x| x.root_phi)), SPARK).chars().count(), SPARK);
             assert_eq!(lpad(&spark_linear(&rates(h)), SPARK).chars().count(), SPARK);
         }
         assert_eq!(lpad(&ui::pn(12), 6), "    12");

@@ -17,13 +17,24 @@ const SEED_WHITE: u64 = 0xDEAD_BEEF_CAFE_F00D;
 const SEED2_BLACK: u64 = 0x243F_6A88_85A3_08D3;
 const SEED2_WHITE: u64 = 0x1319_8A2E_0370_7344;
 
-/// David Stafford's variant of the splitmix64 finalizer (Mix13).
+/// The golden-ratio increment of splitmix64 (2^64 / φ, odd), also used as a
+/// multiplier for multiplicative hashing.
+pub const GOLDEN_GAMMA: u64 = 0x9E37_79B9_7F4A_7C15;
+
+/// David Stafford's variant of the splitmix64 finalizer (Mix13): a bijective,
+/// non-linear mix of a 64-bit word.
 #[inline]
-const fn splitmix64(mut x: u64) -> u64 {
-    x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
+#[must_use]
+pub const fn mix64(mut x: u64) -> u64 {
     x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
     x ^ (x >> 31)
+}
+
+/// splitmix64's output for state `x`.
+#[inline]
+const fn splitmix64(x: u64) -> u64 {
+    mix64(x.wrapping_add(GOLDEN_GAMMA))
 }
 
 #[derive(Clone)]
@@ -92,8 +103,9 @@ mod tests {
     /// exactly when the 2N keys are linearly independent over GF(2). The search's
     /// position key also XORs in one side-to-move key and possibly `PASS_KEY`,
     /// so it is exact when the 2N keys, `STM_BLACK ^ STM_WHITE` and `PASS_KEY`
-    /// are independent. Keys depend only on the point index, so the largest
-    /// board (30 points) covers all. At 31 points the rank falls short.
+    /// are independent. Keys depend only on the point index, so 30 points (the
+    /// most on which the 64-bit key alone is exact) cover every smaller board.
+    /// At 31 points the rank falls short.
     #[test]
     fn keys_are_linearly_independent() {
         let z: Zobrist<30> = Zobrist::new();

@@ -49,6 +49,9 @@ pub struct StaticCache {
 }
 
 impl StaticCache {
+    /// Bytes of a slot.
+    pub const SLOT_BYTES: usize = std::mem::size_of::<AtomicU64>();
+
     /// `2^log_slots` slots, disabled when `log_slots == 0`, filled by `threads`
     /// threads. `log_slots` must be in `2..=32` when enabled.
     #[must_use]
@@ -63,9 +66,8 @@ impl StaticCache {
         Self { slots, mask }
     }
 
-    #[inline]
-    #[must_use]
-    pub const fn enabled(&self) -> bool {
+    #[cfg(test)]
+    const fn enabled(&self) -> bool {
         !self.slots.is_empty()
     }
 

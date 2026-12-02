@@ -60,9 +60,10 @@ const MAGIC: &str = "sanko-checkpoint 1";
 
 /// Header keys that must agree for a checkpoint to be resumed: the build,
 /// everything that decides what a stored proof means, and the table sizes.
-/// The moves, the komi and the pruning are checked separately: the run's moves
-/// must extend the checkpoint's, and another komi keeps only the proofs that
-/// stay valid at it (see the module docs).
+/// The moves, the komi and the pruning are checked separately: other moves
+/// make the checkpoint seed a run on another position of the same game,
+/// another komi keeps only the proofs that stay valid at it, and the pruning
+/// may change only with the komi (see the module docs).
 const MUST_MATCH: [&str; 12] = [
     "build",
     "board",
@@ -245,7 +246,7 @@ fn plan(tt: &PnTable) -> (Vec<Chunk>, u64) {
 
 /// Checksum of a chunk's words (detects damaged or truncated data).
 fn chunk_sum(words: &[u64]) -> u64 {
-    words.iter().fold(0x243F_6A88_85A3_08D3, |h, &w| (h.rotate_left(23) ^ w).wrapping_mul(0x9E37_79B9_7F4A_7C15))
+    words.iter().fold(0x243F_6A88_85A3_08D3, |h, &w| (h.rotate_left(23) ^ w).wrapping_mul(sanko_core::GOLDEN_GAMMA))
 }
 
 #[cfg(unix)]

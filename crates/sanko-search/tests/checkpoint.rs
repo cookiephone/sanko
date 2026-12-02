@@ -9,17 +9,16 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use sanko_core::{Color, HashHistory, Move, Point, Position, Rng};
-use sanko_search::{CheckpointError, CheckpointOptions, DfpnConfig, solve_dfpn, solve_dfpn_resumable};
+use sanko_search::{CheckpointError, CheckpointOptions, DfpnConfig, RegionConfig, solve_dfpn, solve_dfpn_resumable};
 
 fn cfg(komi_times_two: i32, threads: usize) -> DfpnConfig {
     DfpnConfig {
         komi_times_two,
         threads,
         tt_log_buckets: 17,
-        proof_log: 16,
+        proof_buckets: 1 << 16,
         static_cache_log_slots: 16,
-        region_solver: true,
-        region_interior: 8,
+        regions: Some(RegionConfig { interior: 8, ..RegionConfig::default() }),
         ..DfpnConfig::default()
     }
 }
@@ -100,7 +99,7 @@ fn checkpoints_are_refused_by_another_problem_and_kept_from_fresh_runs() {
     let resume = CheckpointOptions { resume: Some(path.clone()), ..opts.clone() };
     // Other knowledge settings, another table size, another build: refused (another komi seeds, see below).
     for (c, build) in [
-        (DfpnConfig { region_interior: 6, ..cfg(5, 2) }, "test"),
+        (DfpnConfig { regions: Some(RegionConfig { interior: 6, ..RegionConfig::default() }), ..cfg(5, 2) }, "test"),
         (DfpnConfig { tt_log_buckets: 16, ..cfg(5, 2) }, "test"),
         (cfg(5, 2), "other"),
     ] {

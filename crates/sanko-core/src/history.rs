@@ -91,11 +91,6 @@ impl HashHistory {
         self.counts[bucket(h)] -= 1;
         Some(h)
     }
-
-    pub fn clear(&mut self) {
-        self.stack.clear();
-        self.counts = [0; 1 << FILTER_BITS];
-    }
 }
 
 #[cfg(test)]

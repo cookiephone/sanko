@@ -11,7 +11,7 @@ impl Rng {
     #[must_use]
     pub const fn new(seed: u64) -> Self {
         // 0 is the absorbing state for xorshift64, so remap to a stable nonzero.
-        let s = if seed == 0 { 0x9E37_79B9_7F4A_7C15 } else { seed };
+        let s = if seed == 0 { crate::GOLDEN_GAMMA } else { seed };
         Self { state: s }
     }
 

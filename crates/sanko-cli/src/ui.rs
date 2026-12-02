@@ -168,9 +168,10 @@ pub(crate) fn duration(secs: f64) -> String {
     }
 }
 
-/// A proof or disproof number (`∞` for a solved side).
+/// A proof or disproof number (`∞` for a solved side, `u64::MAX`, as `inf` in
+/// the plain format).
 pub(crate) fn pn(v: u64) -> String {
-    if v >= u64::MAX / 2 { "∞".to_string() } else { compact(v as f64) }
+    if v == u64::MAX { "∞".to_string() } else { compact(v as f64) }
 }
 
 /// Go coordinate of a point: column letter from the left, row number from the
@@ -232,25 +233,26 @@ pub(crate) fn board_lines<const R: usize, const C: usize, const L: usize, const 
     last: Option<Point<R, C>>,
     marks: &[Point<R, C>],
 ) -> Vec<String> {
-    let letters: Vec<String> = (0..C).map(|c| (LETTERS[c] as char).to_string()).collect();
+    grid_lines(R, C, |r, c| {
+        let p = Point::<R, C>::new_unchecked(r, c);
+        let (glyph, style) = match pos.board().at(p) {
+            Some(Color::Black) => ("●", Style::new()),
+            Some(Color::White) => ("○", Style::new()),
+            None if marks.contains(&p) => ("✕", BAD),
+            None => ("·", DIM),
+        };
+        paint(if Some(p) == last { LAST } else { style }, glyph)
+    })
+}
+
+/// A board diagram of `rows × cols` points with Go coordinates, each point
+/// drawn by `cell(row, col)` (row 0 at the top).
+pub(crate) fn grid_lines(rows: usize, cols: usize, cell: impl Fn(usize, usize) -> String) -> Vec<String> {
+    let letters: Vec<String> = (0..cols).map(|c| column_letter(c).to_string()).collect();
     let mut lines = vec![format!("       {}", paint(DIM, letters.join(" ")))];
-    for r in 0..R {
-        let mut line = format!("    {} ", paint(DIM, format!("{:>2}", R - r)));
-        for c in 0..C {
-            let p = Point::<R, C>::new_unchecked(r, c);
-            let (glyph, style) = match pos.board().at(p) {
-                Some(Color::Black) => ("●", Style::new()),
-                Some(Color::White) => ("○", Style::new()),
-                None if marks.contains(&p) => ("✕", BAD),
-                None => ("·", DIM),
-            };
-            let style = if Some(p) == last { LAST } else { style };
-            line.push_str(&paint(style, glyph));
-            if c + 1 < C {
-                line.push(' ');
-            }
-        }
-        lines.push(line);
+    for r in 0..rows {
+        let cells: Vec<String> = (0..cols).map(|c| cell(r, c)).collect();
+        lines.push(format!("    {} {}", paint(DIM, format!("{:>2}", rows - r)), cells.join(" ")));
     }
     lines
 }
@@ -282,7 +284,8 @@ static SPIN: AtomicUsize = AtomicUsize::new(0);
 static CLOCK: OnceLock<Instant> = OnceLock::new();
 /// Milliseconds (since `CLOCK`) of the last redraw, plus one (0 = never).
 static LAST_DRAW: AtomicU64 = AtomicU64::new(0);
-const SPINNER: [char; 10] = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+/// Frames of the busy indicator of the status line and the panel.
+pub(crate) const SPINNER: [char; 10] = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
 
 /// Show `text` as the live status line on stderr (overwriting the last one).
 /// Redraws at most about 12 times a second.

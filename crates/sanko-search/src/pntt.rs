@@ -169,7 +169,7 @@ pub struct PnEntry {
     pub twinned: bool,
     /// Proven: Black is to move at the entry's position, so with `status` the
     /// entry names its winner (see `PnTable::retain_proofs`).
-    pub black: bool,
+    pub black_to_move: bool,
     /// Search effort spent below this node (replacement priority).
     pub work: u64,
 }
@@ -193,7 +193,7 @@ impl PnEntry {
             terr: 0,
             check: 0,
             twinned: false,
-            black: false,
+            black_to_move: false,
             work,
         }
     }
@@ -205,7 +205,8 @@ impl PnEntry {
 
 const OCCUPIED: u64 = 1 << 63;
 const U_TWINNED: u64 = 1 << 62;
-const U_WORK_SHIFT: u64 = 56; // 6 bits
+const U_WORK_SHIFT: u64 = 56;
+const U_WORK_MASK: u64 = 63;
 const U_DELTA_SHIFT: u64 = 41; // 15 bits
 const U_PHI_SHIFT: u64 = 26; // 15 bits
 const F15_MASK: u64 = (1 << 15) - 1;
@@ -217,25 +218,32 @@ const fn ucheck(key: u64) -> u64 {
     (key >> 38) & U_CHECK_MASK
 }
 
-/// 15-bit float: 5-bit exponent, 10-bit mantissa (exact below 2^10, then
-/// rounding down with < 0.2% relative error, saturating near 2.2e12).
-/// Monotone.
+/// A float code of `v` with a 5-bit exponent and an `M`-bit mantissa: exact
+/// below 2^M, then rounded down (relative error below 2^(1-M)), saturating at
+/// the largest code. Monotone, so codes compare like the values.
 #[inline]
-const fn enc15(v: u64) -> u64 {
-    if v < (1 << 10) {
+const fn enc_float<const M: u32>(v: u64) -> u64 {
+    if v < (1 << M) {
         v
     } else {
-        let e = (64 - v.leading_zeros() as u64) - 10;
-        if e > 31 { (31 << 10) | 1023 } else { (e << 10) | (v >> e) }
+        let e = (64 - v.leading_zeros() as u64) - M as u64;
+        if e > 31 { (31 << M) | ((1 << M) - 1) } else { (e << M) | (v >> e) }
     }
 }
 
+/// The value of a code of [`enc_float`].
 #[inline]
-const fn dec15(c: u64) -> u64 {
-    let e = c >> 10;
-    let m = c & ((1 << 10) - 1);
+const fn dec_float<const M: u32>(c: u64) -> u64 {
+    let e = c >> M;
+    let m = c & ((1 << M) - 1);
     if e == 0 { m } else { m << e }
 }
+
+/// Mantissa bits of the unproven numbers (15-bit floats, exact below 2^10,
+/// < 0.2% error above, saturating near 2.2e12).
+const PN_MANTISSA: u32 = 10;
+/// Mantissa bits of the mid layout's work counts (11-bit floats).
+const WORK_MANTISSA: u32 = 6;
 
 /// Bit length of the work count, 6 bits (replacement ranking only).
 #[inline]
@@ -261,33 +269,22 @@ const PA_LOSS: u64 = 1 << 59;
 const PA_MANY: u64 = 1 << 60;
 /// Black is to move at the proof's position.
 const PA_BLACK: u64 = 1 << 61;
+/// Masks of the 6-bit min stones, the 3-bit symmetry and the 7-bit PV fields.
+const MINS_MASK: u64 = 63;
+const SYM_MASK: u64 = 7;
+const PV_MASK: u64 = 0x7F;
 const C25: u64 = (1 << 25) - 1;
-const PB_PV_SHIFT: u64 = 32;
-const PB_WORK_SHIFT: u64 = 39;
-const PB_WORK_MAX: u64 = (1 << 25) - 1;
-const PW_WORK_SHIFT: u64 = 7;
-const PM_PV_SHIFT: u64 = 32;
-const PM_WORK_SHIFT: u64 = 39;
 const C32: u64 = 0xFFFF_FFFF;
-
-/// 11-bit float of a work count: 5-bit exponent, 6-bit mantissa (exact below
-/// 64, then rounded down). Monotone, so codes compare like the counts.
-#[inline]
-const fn enc11(v: u64) -> u64 {
-    if v < (1 << 6) {
-        v
-    } else {
-        let e = (64 - v.leading_zeros() as u64) - 6;
-        if e > 31 { (31 << 6) | 63 } else { (e << 6) | (v >> e) }
-    }
-}
-
-#[inline]
-const fn dec11(c: u64) -> u64 {
-    let e = c >> 6;
-    let m = c & 63;
-    if e == 0 { m } else { m << e }
-}
+/// The PV and work fields of the narrow layout's word `b` and the mid
+/// layout's word `a` (above the 32 territory bits).
+const PV_SHIFT: u64 = 32;
+const WORK_SHIFT: u64 = 39;
+/// The narrow and wide layouts' 25-bit work count.
+const WORK25_MAX: u64 = (1 << 25) - 1;
+/// The mid layout's 11-bit work float.
+const WORK11_MASK: u64 = 0x7FF;
+/// The wide layout's work field in word `a` (above the PV).
+const PW_WORK_SHIFT: u64 = 7;
 
 /// Proof-entry layout, chosen by board size (see module docs).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -301,6 +298,15 @@ pub enum Layout {
 }
 
 impl Layout {
+    /// Bytes of a proof bucket in this layout.
+    #[must_use]
+    pub const fn proof_bucket_bytes(self) -> usize {
+        match self {
+            Self::Wide => std::mem::size_of::<PBucket<WW>>(),
+            Self::Narrow | Self::Mid => std::mem::size_of::<PBucket<NW>>(),
+        }
+    }
+
     /// The most compact layout that keeps full information for `npoints` points.
     #[must_use]
     pub const fn for_points(npoints: usize) -> Self {
@@ -359,20 +365,37 @@ impl<const W: usize> Default for PBucket<W> {
     }
 }
 
-/// Words of a narrow (48-byte) and a wide (64-byte) proof entry.
+/// Bytes of an unproven bucket.
+pub const UNPROVEN_BUCKET_BYTES: usize = std::mem::size_of::<UBucket>();
+
+/// Words of a narrow or mid (48-byte) and a wide (64-byte) proof entry.
 const NW: usize = 5;
 const WW: usize = 7;
+
+/// The proof buckets of a table: 48-byte entries (narrow and mid layouts) or
+/// 64-byte ones (wide).
+#[derive(Debug)]
+enum ProofBuckets {
+    Narrow(Vec<PBucket<NW>>),
+    Wide(Vec<PBucket<WW>>),
+}
+
+/// `$body` with `$v` bound to the proof buckets, of either width.
+macro_rules! with_proofs {
+    ($table:expr, $v:ident => $body:expr) => {
+        match &$table.proofs {
+            ProofBuckets::Narrow($v) => $body,
+            ProofBuckets::Wide($v) => $body,
+        }
+    };
+}
 
 /// The df-pn transposition table (see module docs).
 #[derive(Debug)]
 pub struct PnTable {
     unproven: Vec<UBucket>,
-    /// Exactly one of the two proof tables is allocated (see `wide`).
-    proofs: Vec<PBucket<NW>>,
-    wproofs: Vec<PBucket<WW>>,
-    wide: bool,
-    /// The narrow-size table uses the mid encoding (boards of 26 to 32 points).
-    mid: bool,
+    proofs: ProofBuckets,
+    layout: Layout,
     umask: u64,
     /// Proof buckets, and `np - 1` when `np` is a power of two (else 0): such a
     /// table is indexed by the mixed key's low bits, any other size by the
@@ -442,61 +465,38 @@ fn store_slots<const W: usize>(slots: &[Slot<W>; 4], words: &[u64]) {
     }
 }
 
-/// splitmix64 finalizer (bijective, non-linear), for [`PnTable::seal`].
-#[inline]
-const fn seal_mix(x: u64) -> u64 {
-    let mut z = x;
-    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-    z ^ (z >> 31)
+/// Words of a proof bucket of `W`-word entries (each with its `xkey`).
+const fn bucket_words<const W: usize>(_: &[PBucket<W>]) -> usize {
+    4 * (1 + W)
 }
 
 #[inline]
 const fn mixkey(key: u64) -> u64 {
     // Canonical keys' low bits feed the static cache's index: decorrelate.
-    key.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 20
+    key.wrapping_mul(sanko_core::GOLDEN_GAMMA) >> 20
 }
 
 impl PnTable {
-    /// `2^log_buckets` unproven buckets (8 × 8 B) and `2^proof_log` proof
-    /// buckets (4 × 48 B, or 4 × 64 B when `wide`), in the narrow or the wide
-    /// layout, filled by one thread (small tables). See [`Self::with_layout`].
-    #[must_use]
-    pub fn new(log_buckets: u32, proof_log: u32, wide: bool) -> Self {
-        Self::with_layout(log_buckets, proof_log, if wide { Layout::Wide } else { Layout::Narrow }, 1)
-    }
-
-    /// `2^log_buckets` unproven buckets (8 × 8 B) and `2^proof_log` proof
+    /// `2^log_buckets` unproven buckets (8 × 8 B) and `proof_buckets` proof
     /// buckets in `layout` (4 × 48 B for narrow and mid, 4 × 64 B for wide),
-    /// filled by `threads` threads.
+    /// filled by `threads` threads. Any number of proof buckets from 1 to 2^34
+    /// works, so that the proof table can fill a memory budget: the bucket
+    /// index only spreads the keys, and entries are identified by their full
+    /// key and second hash whatever the index.
     #[must_use]
-    pub fn with_layout(log_buckets: u32, proof_log: u32, layout: Layout, threads: usize) -> Self {
-        assert!(proof_log <= 34, "bad table size");
-        Self::with_sizes(log_buckets, 1usize << proof_log, layout, threads)
-    }
-
-    /// Like [`Self::with_layout`], with any number of proof buckets (from 1 to
-    /// 2^34), so that the proof table can fill a memory budget. The bucket
-    /// index only spreads the keys: entries are identified by their full key
-    /// and second hash whatever the index.
-    #[must_use]
-    pub fn with_sizes(log_buckets: u32, proof_buckets: usize, layout: Layout, threads: usize) -> Self {
-        let wide = layout == Layout::Wide;
+    pub fn new(log_buckets: u32, proof_buckets: usize, layout: Layout, threads: usize) -> Self {
         assert!(log_buckets <= 34 && (1..=1 << 34).contains(&proof_buckets), "bad table size");
         let nu = 1usize << log_buckets;
         let np = proof_buckets;
         let unproven = filled_vec(nu, threads, UBucket::default);
-        let (proofs, wproofs) = if wide {
-            (Vec::new(), filled_vec(np, threads, PBucket::default))
-        } else {
-            (filled_vec(np, threads, PBucket::default), Vec::new())
+        let proofs = match layout {
+            Layout::Wide => ProofBuckets::Wide(filled_vec(np, threads, PBucket::default)),
+            Layout::Narrow | Layout::Mid => ProofBuckets::Narrow(filled_vec(np, threads, PBucket::default)),
         };
         Self {
             unproven,
             proofs,
-            wproofs,
-            wide,
-            mid: layout == Layout::Mid,
+            layout,
             umask: (nu as u64) - 1,
             np: np as u64,
             pmask: if np.is_power_of_two() { (np as u64) - 1 } else { 0 },
@@ -506,18 +506,15 @@ impl PnTable {
     /// Bytes of table storage.
     #[must_use]
     pub const fn bytes(&self) -> usize {
-        self.unproven.len() * std::mem::size_of::<UBucket>()
-            + self.proofs.len() * std::mem::size_of::<PBucket<NW>>()
-            + self.wproofs.len() * std::mem::size_of::<PBucket<WW>>()
+        self.unproven.len() * UNPROVEN_BUCKET_BYTES + with_proofs!(self, v => v.len()) * self.layout.proof_bucket_bytes()
     }
 
     /// The storage as two runs of buckets, for checkpoints: the unproven
     /// buckets (part 0) and the proof buckets (part 1), each as `(buckets,
     /// words per bucket)`. A bucket's words are its slots in order, and a proof
     /// slot is its `xkey` followed by its data words.
-    pub(crate) const fn parts(&self) -> [(usize, usize); 2] {
-        let proof = if self.wide { (self.wproofs.len(), 4 * (1 + WW)) } else { (self.proofs.len(), 4 * (1 + NW)) };
-        [(self.unproven.len(), 8), proof]
+    pub(crate) fn parts(&self) -> [(usize, usize); 2] {
+        [(self.unproven.len(), 8), with_proofs!(self, v => (v.len(), bucket_words(v)))]
     }
 
     /// Append the words of the buckets `range` of `part` (see [`Self::parts`])
@@ -527,14 +524,12 @@ impl PnTable {
             for b in &self.unproven[range] {
                 out.extend(b.slots.iter().map(|s| s.load(Ordering::Relaxed)));
             }
-        } else if self.wide {
-            for b in &self.wproofs[range] {
-                push_slots(&b.slots, out);
-            }
         } else {
-            for b in &self.proofs[range] {
-                push_slots(&b.slots, out);
-            }
+            with_proofs!(self, v => {
+                for b in &v[range] {
+                    push_slots(&b.slots, out);
+                }
+            });
         }
     }
 
@@ -547,14 +542,12 @@ impl PnTable {
                     s.store(w, Ordering::Relaxed);
                 }
             }
-        } else if self.wide {
-            for (b, ws) in self.wproofs[first..].iter().zip(words.as_chunks::<{ 4 * (1 + WW) }>().0) {
-                store_slots(&b.slots, ws);
-            }
         } else {
-            for (b, ws) in self.proofs[first..].iter().zip(words.as_chunks::<{ 4 * (1 + NW) }>().0) {
-                store_slots(&b.slots, ws);
-            }
+            with_proofs!(self, v => {
+                for (b, ws) in v[first..].iter().zip(words.chunks_exact(bucket_words(v))) {
+                    store_slots(&b.slots, ws);
+                }
+            });
         }
     }
 
@@ -563,7 +556,7 @@ impl PnTable {
     /// at another komi keeps only the proofs that stay valid there (callers
     /// keep writers away).
     pub(crate) fn retain_proofs(&self, keep: impl Fn(bool) -> bool + Sync, threads: usize) -> (u64, u64) {
-        let n = if self.wide { self.wproofs.len() } else { self.proofs.len() };
+        let n = with_proofs!(self, v => v.len());
         let chunk = n.div_ceil(threads.max(1)).max(1);
         let (kept, cleared) = (AtomicU64::new(0), AtomicU64::new(0));
         std::thread::scope(|s| {
@@ -572,15 +565,11 @@ impl PnTable {
                 s.spawn(move || {
                     let end = (start + chunk).min(n);
                     let (mut k, mut c) = (0, 0);
-                    if self.wide {
-                        for b in &self.wproofs[start..end] {
+                    with_proofs!(self, v => {
+                        for b in &v[start..end] {
                             retain_slots(&b.slots, keep, &mut k, &mut c);
                         }
-                    } else {
-                        for b in &self.proofs[start..end] {
-                            retain_slots(&b.slots, keep, &mut k, &mut c);
-                        }
-                    }
+                    });
                     kept.fetch_add(k, Ordering::Relaxed);
                     cleared.fetch_add(c, Ordering::Relaxed);
                 });
@@ -603,15 +592,9 @@ impl PnTable {
             }
         }
         // Word 3 holds the flags in both proof layouts.
-        let flags: Vec<u64> = if self.wide {
-            sample_indices(self.wproofs.len(), samples)
-                .flat_map(|i| self.wproofs[i].slots.iter().map(|s| s.w[3].load(Ordering::Relaxed)))
-                .collect()
-        } else {
-            sample_indices(self.proofs.len(), samples)
-                .flat_map(|i| self.proofs[i].slots.iter().map(|s| s.w[3].load(Ordering::Relaxed)))
-                .collect()
-        };
+        let flags: Vec<u64> = with_proofs!(self, v => sample_indices(v.len(), samples)
+            .flat_map(|i| v[i].slots.iter().map(|s| s.w[3].load(Ordering::Relaxed)))
+            .collect());
         let in_use = flags.iter().filter(|&&a| a & OCCUPIED != 0).count() as u64;
         let many = flags.iter().filter(|&&a| a & OCCUPIED != 0 && a & PA_MANY != 0).count() as u64;
         TableFill {
@@ -624,8 +607,8 @@ impl PnTable {
     /// Whether proofs keep full 64-bit territory (else only 32 bits: callers
     /// must store proofs with wider territory as path-specific).
     #[must_use]
-    pub const fn wide(&self) -> bool {
-        self.wide
+    pub fn wide(&self) -> bool {
+        self.layout == Layout::Wide
     }
 
     #[inline]
@@ -644,15 +627,6 @@ impl PnTable {
         }
     }
 
-    #[inline]
-    fn pbucket(&self, key: u64) -> &PBucket<NW> {
-        &self.proofs[self.pindex(key)]
-    }
-
-    #[inline]
-    fn wbucket(&self, key: u64) -> &PBucket<WW> {
-        &self.wproofs[self.pindex(key)]
-    }
 
     #[inline]
     fn load<const W: usize>(s: &Slot<W>) -> (u64, [u64; W]) {
@@ -675,7 +649,7 @@ impl PnTable {
         let mut h = 0u64;
         for (i, &x) in w.iter().enumerate() {
             if i != 2 {
-                h ^= seal_mix(x ^ (i as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15));
+                h ^= sanko_core::mix64(x ^ (i as u64 + 1).wrapping_mul(sanko_core::GOLDEN_GAMMA));
             }
         }
         h
@@ -707,59 +681,58 @@ impl PnTable {
             delta: if loss { 0 } else { INF },
             bloom,
             many: a & PA_MANY != 0,
-            black: a & PA_BLACK != 0,
+            black_to_move: a & PA_BLACK != 0,
             sig,
             cb: 0,
             cw: 0,
             terr: 0,
             check,
-            sym: ((a >> PA_SYM_SHIFT) & 7) as u8,
+            sym: ((a >> PA_SYM_SHIFT) & SYM_MASK) as u8,
             pv: 0,
-            min_stones: ((a >> PA_MINS_SHIFT) & 63) as u8,
+            min_stones: ((a >> PA_MINS_SHIFT) & MINS_MASK) as u8,
             twinned: false,
             work: 0,
         }
     }
 
     fn probe_proof(&self, key: u64) -> Option<PnEntry> {
-        if self.wide {
-            for slot in &self.wbucket(key).slots {
+        let at = self.pindex(key);
+        match &self.proofs {
+            ProofBuckets::Wide(buckets) => buckets[at].slots.iter().find_map(|slot| {
                 let (xkey, w) = Self::load(slot);
-                if Self::slot_key(xkey, &w) == Some(key) {
+                (Self::slot_key(xkey, &w) == Some(key)).then(|| {
                     let [bloom, sig, check, a, terr, cb, cw] = w;
                     let mut e = Self::decode_common(key, bloom, sig, check ^ Self::seal(&w), a);
                     e.cb = cb;
                     e.cw = cw;
                     e.terr = terr;
-                    e.pv = (a & 0x7F) as u8;
-                    e.work = (a >> PW_WORK_SHIFT) & PB_WORK_MAX;
-                    return Some(e);
-                }
-            }
-            return None;
+                    e.pv = (a & PV_MASK) as u8;
+                    e.work = (a >> PW_WORK_SHIFT) & WORK25_MAX;
+                    e
+                })
+            }),
+            ProofBuckets::Narrow(buckets) => buckets[at].slots.iter().find_map(|slot| {
+                let (xkey, w) = Self::load(slot);
+                (Self::slot_key(xkey, &w) == Some(key)).then(|| {
+                    let [bloom, sig, check, a, b] = w;
+                    let mut e = Self::decode_common(key, bloom, sig, check ^ Self::seal(&w), a);
+                    if self.layout == Layout::Mid {
+                        e.terr = a & C32;
+                        e.pv = ((a >> PV_SHIFT) & PV_MASK) as u8;
+                        e.work = dec_float::<WORK_MANTISSA>((a >> WORK_SHIFT) & WORK11_MASK);
+                        e.cb = b & C32;
+                        e.cw = b >> 32;
+                    } else {
+                        e.cb = a & C25;
+                        e.cw = (a >> PA_WHITE_SHIFT) & C25;
+                        e.terr = b & C32;
+                        e.pv = ((b >> PV_SHIFT) & PV_MASK) as u8;
+                        e.work = (b >> WORK_SHIFT) & WORK25_MAX;
+                    }
+                    e
+                })
+            }),
         }
-        for slot in &self.pbucket(key).slots {
-            let (xkey, w) = Self::load(slot);
-            if Self::slot_key(xkey, &w) == Some(key) {
-                let [bloom, sig, check, a, b] = w;
-                let mut e = Self::decode_common(key, bloom, sig, check ^ Self::seal(&w), a);
-                if self.mid {
-                    e.terr = a & C32;
-                    e.pv = ((a >> PM_PV_SHIFT) & 0x7F) as u8;
-                    e.work = dec11((a >> PM_WORK_SHIFT) & 0x7FF);
-                    e.cb = b & C32;
-                    e.cw = b >> 32;
-                    return Some(e);
-                }
-                e.cb = a & C25;
-                e.cw = (a >> PA_WHITE_SHIFT) & C25;
-                e.terr = b & 0xFFFF_FFFF;
-                e.pv = ((b >> PB_PV_SHIFT) & 0x7F) as u8;
-                e.work = (b >> PB_WORK_SHIFT) & PB_WORK_MAX;
-                return Some(e);
-            }
-        }
-        None
     }
 
     fn probe_unproven(&self, key: u64) -> Option<PnEntry> {
@@ -769,9 +742,9 @@ impl PnTable {
             if d & OCCUPIED != 0 && d & U_CHECK_MASK == c {
                 let mut e = PnEntry::unproven(
                     key,
-                    dec15((d >> U_PHI_SHIFT) & F15_MASK),
-                    dec15((d >> U_DELTA_SHIFT) & F15_MASK),
-                    1u64 << ((d >> U_WORK_SHIFT) & 63),
+                    dec_float::<PN_MANTISSA>((d >> U_PHI_SHIFT) & F15_MASK),
+                    dec_float::<PN_MANTISSA>((d >> U_DELTA_SHIFT) & F15_MASK),
+                    1u64 << ((d >> U_WORK_SHIFT) & U_WORK_MASK),
                 );
                 e.twinned = d & U_TWINNED != 0;
                 return Some(e);
@@ -787,15 +760,12 @@ impl PnTable {
     pub fn touch(&self, key: u64) {
         // The first words of the four slots cover every line of the bucket
         // (64-byte slots in the wide layout, 48-byte slots in the others).
-        if self.wide {
-            for slot in &self.wbucket(key).slots {
+        let i = self.pindex(key);
+        with_proofs!(self, v => {
+            for slot in &v[i].slots {
                 prefetch(&slot.w[0]);
             }
-        } else {
-            for slot in &self.pbucket(key).slots {
-                prefetch(&slot.w[0]);
-            }
-        }
+        });
         prefetch(&self.ubucket(key).slots[0]);
     }
 
@@ -834,8 +804,8 @@ impl PnTable {
         let c = ucheck(key);
         let mut data = OCCUPIED
             | c
-            | (enc15(phi) << U_PHI_SHIFT)
-            | (enc15(delta) << U_DELTA_SHIFT)
+            | (enc_float::<PN_MANTISSA>(phi) << U_PHI_SHIFT)
+            | (enc_float::<PN_MANTISSA>(delta) << U_DELTA_SHIFT)
             | (enc_work6(work) << U_WORK_SHIFT);
         if twinned {
             data |= U_TWINNED;
@@ -856,7 +826,7 @@ impl PnTable {
                 slot.store(data | (d & U_TWINNED), Ordering::Relaxed);
                 return;
             }
-            let pri = (d >> U_WORK_SHIFT) & 63;
+            let pri = (d >> U_WORK_SHIFT) & U_WORK_MASK;
             if pri < victim_pri {
                 victim_pri = pri;
                 victim = i;
@@ -871,47 +841,52 @@ impl PnTable {
     /// common-stone sets wider than 25 points are dropped (no filter, which
     /// is conservative).
     fn store_proof(&self, e: &PnEntry) {
-        debug_assert!(self.wide || e.terr >> 32 == 0 || e.many, "territory must fit in 32 bits");
+        debug_assert!(self.wide() || e.terr >> 32 == 0 || e.many, "territory must fit in 32 bits");
         let mut a = OCCUPIED
-            | ((u64::from(e.min_stones).min(63)) << PA_MINS_SHIFT)
-            | ((u64::from(e.sym) & 7) << PA_SYM_SHIFT);
+            | ((u64::from(e.min_stones).min(MINS_MASK)) << PA_MINS_SHIFT)
+            | ((u64::from(e.sym) & SYM_MASK) << PA_SYM_SHIFT);
         if e.status == PnStatus::Loss {
             a |= PA_LOSS;
         }
         if e.many {
             a |= PA_MANY;
         }
-        if e.black {
+        if e.black_to_move {
             a |= PA_BLACK;
         }
-        if self.wide {
-            a |= (u64::from(e.pv) & 0x7F) | (e.work.min(PB_WORK_MAX) << PW_WORK_SHIFT);
-            let mut words = [e.bloom, e.sig, 0, a, e.terr, e.cb, e.cw];
-            words[2] = e.check ^ Self::seal(&words);
-            let slots = &self.wbucket(e.key).slots;
-            let v = Self::victim(e.key, slots, |w| (w[3] >> PW_WORK_SHIFT) & PB_WORK_MAX);
-            Self::write(&slots[v], e.key, words);
-        } else if self.mid {
-            debug_assert!(e.cb <= C32 && e.cw <= C32, "common stones must fit in 32 bits");
-            a |= (e.terr & C32) | ((u64::from(e.pv) & 0x7F) << PM_PV_SHIFT) | (enc11(e.work) << PM_WORK_SHIFT);
-            let b = (e.cb & C32) | ((e.cw & C32) << 32);
-            let mut words = [e.bloom, e.sig, 0, a, b];
-            words[2] = e.check ^ Self::seal(&words);
-            let slots = &self.pbucket(e.key).slots;
-            let v = Self::victim(e.key, slots, |w| (w[3] >> PM_WORK_SHIFT) & 0x7FF);
-            Self::write(&slots[v], e.key, words);
-        } else {
-            if e.cb <= C25 && e.cw <= C25 {
-                a |= e.cb | (e.cw << PA_WHITE_SHIFT);
+        let at = self.pindex(e.key);
+        match (&self.proofs, self.layout) {
+            (ProofBuckets::Wide(buckets), _) => {
+                a |= (u64::from(e.pv) & PV_MASK) | (e.work.min(WORK25_MAX) << PW_WORK_SHIFT);
+                let mut words = [e.bloom, e.sig, 0, a, e.terr, e.cb, e.cw];
+                words[2] = e.check ^ Self::seal(&words);
+                let slots = &buckets[at].slots;
+                let slot = Self::victim(e.key, slots, |w| (w[3] >> PW_WORK_SHIFT) & WORK25_MAX);
+                Self::write(&slots[slot], e.key, words);
             }
-            let b = (e.terr & 0xFFFF_FFFF)
-                | ((u64::from(e.pv) & 0x7F) << PB_PV_SHIFT)
-                | (e.work.min(PB_WORK_MAX) << PB_WORK_SHIFT);
-            let mut words = [e.bloom, e.sig, 0, a, b];
-            words[2] = e.check ^ Self::seal(&words);
-            let slots = &self.pbucket(e.key).slots;
-            let v = Self::victim(e.key, slots, |w| (w[4] >> PB_WORK_SHIFT) & PB_WORK_MAX);
-            Self::write(&slots[v], e.key, words);
+            (ProofBuckets::Narrow(buckets), Layout::Mid) => {
+                debug_assert!(e.cb <= C32 && e.cw <= C32, "common stones must fit in 32 bits");
+                a |= (e.terr & C32)
+                    | ((u64::from(e.pv) & PV_MASK) << PV_SHIFT)
+                    | (enc_float::<WORK_MANTISSA>(e.work) << WORK_SHIFT);
+                let b = (e.cb & C32) | ((e.cw & C32) << 32);
+                let mut words = [e.bloom, e.sig, 0, a, b];
+                words[2] = e.check ^ Self::seal(&words);
+                let slots = &buckets[at].slots;
+                let slot = Self::victim(e.key, slots, |w| (w[3] >> WORK_SHIFT) & WORK11_MASK);
+                Self::write(&slots[slot], e.key, words);
+            }
+            (ProofBuckets::Narrow(buckets), _) => {
+                if e.cb <= C25 && e.cw <= C25 {
+                    a |= e.cb | (e.cw << PA_WHITE_SHIFT);
+                }
+                let b = (e.terr & C32) | ((u64::from(e.pv) & PV_MASK) << PV_SHIFT) | (e.work.min(WORK25_MAX) << WORK_SHIFT);
+                let mut words = [e.bloom, e.sig, 0, a, b];
+                words[2] = e.check ^ Self::seal(&words);
+                let slots = &buckets[at].slots;
+                let slot = Self::victim(e.key, slots, |w| (w[4] >> WORK_SHIFT) & WORK25_MAX);
+                Self::write(&slots[slot], e.key, words);
+            }
         }
         let key = e.key;
         // The unproven entry for this key is now dead weight: free its slot.
@@ -989,16 +964,16 @@ mod tests {
     #[test]
     fn float15_roundtrip_and_monotone() {
         for v in [0u64, 1, 7, (1 << 10) - 1, 1 << 10, 123_456_789, 1 << 40] {
-            let d = dec15(enc15(v));
+            let d = dec_float::<PN_MANTISSA>(enc_float::<PN_MANTISSA>(v));
             assert!(d <= v && (v - d) as f64 <= v as f64 / f64::from(1 << 9));
         }
         let mut prev = 0;
         for v in (0..10_000_000u64).step_by(9973) {
-            let d = dec15(enc15(v));
+            let d = dec_float::<PN_MANTISSA>(enc_float::<PN_MANTISSA>(v));
             assert!(d >= prev);
             prev = d;
         }
-        assert!(dec15(enc15(u64::MAX)) > 1 << 40);
+        assert!(dec_float::<PN_MANTISSA>(enc_float::<PN_MANTISSA>(u64::MAX)) > 1 << 40);
     }
 
     #[test]
@@ -1013,7 +988,7 @@ mod tests {
     #[test]
     fn proof_table_of_any_size() {
         for np in [1usize, 3, 5, 6, 7, 1000] {
-            let t = PnTable::with_sizes(4, np, Layout::Mid, 1);
+            let t = PnTable::new(4, np, Layout::Mid, 1);
             let mut used = vec![false; np];
             for k in 0..(40 * np as u64) {
                 let key = k.wrapping_mul(0xD1B5_4A32_D192_ED03) | 1;
@@ -1032,7 +1007,7 @@ mod tests {
     /// The mid layout keeps 32-point territory and common-stone sets exactly.
     #[test]
     fn mid_layout_roundtrip() {
-        let t = PnTable::with_layout(4, 3, Layout::Mid, 1);
+        let t = PnTable::new(4, 8, Layout::Mid, 1);
         let mut rng = sanko_core::Rng::new(9);
         for k in 0..200u64 {
             let mut p = PnEntry::unproven(1000 + k, 0, INF, rng.next_u64() >> (rng.next_u64() % 64));
@@ -1051,13 +1026,13 @@ mod tests {
             p.many = k % 3 == 0;
             t.store(&p);
             let mut want = p;
-            want.work = dec11(enc11(p.work));
+            want.work = dec_float::<WORK_MANTISSA>(enc_float::<WORK_MANTISSA>(p.work));
             assert_eq!(t.probe(p.key), Some(want));
         }
         // Exact below 64, then rounded down by less than 1/32; saturating (and monotone) above ~1.4e11.
         let mut prev = 0;
         for v in [0u64, 1, 63, 64, 65, 1000, 1 << 20, 123_456_789, 1 << 36, u64::MAX] {
-            let d = dec11(enc11(v));
+            let d = dec_float::<WORK_MANTISSA>(enc_float::<WORK_MANTISSA>(v));
             assert!(d <= v && d >= prev);
             if v < 1 << 36 {
                 assert!((v - d) as f64 <= v as f64 / 32.0);
@@ -1067,7 +1042,7 @@ mod tests {
     }
 
     fn roundtrip(wide: bool) {
-        let t = PnTable::new(4, 3, wide);
+        let t = PnTable::new(4, 8, if wide { Layout::Wide } else { Layout::Narrow }, 1);
         t.store(&PnEntry::unproven(42, 7, 9, 100));
         let e = t.probe(42).unwrap();
         assert_eq!((e.status, e.phi, e.delta), (PnStatus::Unproven, 7, 9));
@@ -1090,7 +1065,7 @@ mod tests {
 
     #[test]
     fn proof_shadows_unproven_and_base_is_write_once() {
-        let t = PnTable::new(4, 3, false);
+        let t = PnTable::new(4, 8, Layout::Narrow, 1);
         t.store(&PnEntry::unproven(7, 3, 3, 9));
         let mut p = PnEntry::unproven(7, INF, 0, 5);
         p.status = PnStatus::Loss;
@@ -1106,7 +1081,7 @@ mod tests {
 
     #[test]
     fn twinned_flag_survives_overwrite() {
-        let t = PnTable::new(4, 3, false);
+        let t = PnTable::new(4, 8, Layout::Narrow, 1);
         t.mark_twinned(11);
         t.store(&PnEntry::unproven(11, 4, 5, 1));
         let e = t.probe(11).unwrap();

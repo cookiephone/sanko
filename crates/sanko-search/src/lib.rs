@@ -14,8 +14,8 @@ mod static_cache;
 
 pub use checkpoint::{CheckpointError, CheckpointHeader, CheckpointOptions, read_checkpoint_header};
 pub use dfpn::{
-    DfpnConfig, DfpnResult, DfpnStats, PRIOR_FEATURES, Progress, ResumableResult, enable_proof_dump, flush_proof_dump,
-    root_children, solve_dfpn, solve_dfpn_resumable,
+    DfpnConfig, DfpnResult, DfpnStats, Progress, RegionConfig, ResumableResult, root_children, solve_dfpn, solve_dfpn_resumable,
 };
 pub use pntt::TableFill;
+pub use prior::{EyePrior, InitialNumbers, PRIOR_FEATURES, enable_proof_dump, flush_proof_dump};
 pub use static_cache::StaticCache;

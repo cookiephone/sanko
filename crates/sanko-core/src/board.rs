@@ -68,8 +68,11 @@ impl<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: us
         out
     }
 
-    /// The Zobrist keys of a `color` stone at `idx` under all eight symmetries
-    /// (lane `s` holds the key that [`Self::sym_zobrist`] gives for `s`).
+    /// The Zobrist keys of a `color` stone at `idx` under all eight symmetries:
+    /// lane `s` holds the key of the stone as seen under symmetry
+    /// `Symmetry::ALL[s]`, so XOR-ing it in and out for each placed and removed
+    /// stone keeps every symmetric board hash up to date (lanes of square-only
+    /// symmetries are zero on rectangular boards).
     #[inline]
     #[must_use]
     pub const fn sym_lanes(idx: usize, color: Color) -> Lanes8 {
@@ -84,16 +87,7 @@ impl<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: us
     }
 
     const fn sym_table(z: &Zobrist<NPOINTS>) -> [[[u64; 2]; NPOINTS]; 8] {
-        let syms = [
-            Symmetry::Identity,
-            Symmetry::FlipH,
-            Symmetry::FlipV,
-            Symmetry::Rot180,
-            Symmetry::Rot90,
-            Symmetry::Rot270,
-            Symmetry::DiagMain,
-            Symmetry::DiagAnti,
-        ];
+        let syms = Symmetry::ALL;
         let mut table = [[[0u64; 2]; NPOINTS]; 8];
         let mut s = 0;
         while s < 8 {
@@ -122,6 +116,7 @@ impl<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: us
                 LANES == NPOINTS.div_ceil(64),
                 "LANES must be ceil(NPOINTS / 64)"
             );
+            assert!(NPOINTS <= 64, "boards of at most 64 points");
         }
         Self {
             black: BitBoard::EMPTY,
@@ -129,24 +124,6 @@ impl<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: us
             hash: 0,
             hash2: 0,
         }
-    }
-
-    #[inline]
-    #[must_use]
-    pub const fn rows() -> usize {
-        ROWS
-    }
-
-    #[inline]
-    #[must_use]
-    pub const fn cols() -> usize {
-        COLS
-    }
-
-    #[inline]
-    #[must_use]
-    pub const fn npoints() -> usize {
-        NPOINTS
     }
 
     /// Position-only Zobrist hash (no STM, no ko, no history).
@@ -195,19 +172,14 @@ impl<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: us
         }
     }
 
-    /// All empty points. Computed as the complement of `black ∪ white`,
-    /// masked to `NPOINTS`.
+    /// Every point of the board.
+    const FULL: BitBoard<LANES> = BitBoard::full(NPOINTS);
+
+    /// All empty points: the complement of `black ∪ white` on the board.
     #[inline]
     #[must_use]
     pub const fn empties(&self) -> BitBoard<LANES> {
-        let mut mask = BitBoard::<LANES>::EMPTY;
-        let mut i = 0;
-        while i < NPOINTS {
-            mask.set(i);
-            i += 1;
-        }
-        let occupied = self.black.union(&self.white);
-        mask.difference(&occupied)
+        Self::FULL.difference(&self.black.union(&self.white))
     }
 
     #[inline]
@@ -230,19 +202,7 @@ impl<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: us
         if matches!(sym, Symmetry::Identity) {
             return self.hash;
         }
-        // Iterate only occupied points (set bits) and fold in the precomputed
-        // per-symmetry Zobrist key (no per-cell `at()` probe, no `apply_rc`
-        // div/mod/branch). The searcher calls this once per symmetry when it
-        // starts and then updates the symmetric hashes incrementally per move.
-        let table = &Self::SYM_ZOBRIST[sym as usize];
-        let mut h = 0u64;
-        for idx in &self.black {
-            h ^= table[idx][0];
-        }
-        for idx in &self.white {
-            h ^= table[idx][1];
-        }
-        h
+        self.fold(&Self::SYM_ZOBRIST[sym as usize])
     }
 
     /// [`Self::hash_under_symmetry`] for the second table. Zero up to 30 points.
@@ -251,7 +211,14 @@ impl<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: us
         if !Self::WIDE {
             return 0;
         }
-        let table = &Self::SYM_ZOBRIST2[sym as usize];
+        self.fold(&Self::SYM_ZOBRIST2[sym as usize])
+    }
+
+    /// XOR of the keys of the stones in `table` (one symmetry's keys): only
+    /// occupied points are visited, with no per-point symmetry arithmetic. The
+    /// searcher calls this once per symmetry when it starts and then updates
+    /// the symmetric hashes incrementally per move.
+    fn fold(&self, table: &[[u64; 2]; NPOINTS]) -> u64 {
         let mut h = 0u64;
         for idx in &self.black {
             h ^= table[idx][0];
@@ -260,23 +227,6 @@ impl<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: us
             h ^= table[idx][1];
         }
         h
-    }
-
-    /// Zobrist key of a `color` stone at `idx` *as seen under* symmetry number
-    /// `sym` (the index into `Symmetry::all_for`'s square ordering). Lets a
-    /// search keep all (up to eight) symmetric board hashes incrementally: XOR this key
-    /// in/out for each placed/removed stone instead of re-folding the board.
-    #[inline]
-    #[must_use]
-    pub const fn sym_zobrist(sym: usize, idx: usize, color: Color) -> u64 {
-        Self::SYM_ZOBRIST[sym][idx][color as usize]
-    }
-
-    /// [`Self::sym_zobrist`] for the second table.
-    #[inline]
-    #[must_use]
-    pub const fn sym_zobrist2(sym: usize, idx: usize, color: Color) -> u64 {
-        Self::SYM_ZOBRIST2[sym][idx][color as usize]
     }
 
     /// Boards above 30 points keep the second hash: there the 64-bit hash is

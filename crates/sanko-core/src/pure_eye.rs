@@ -33,7 +33,9 @@
 use crate::bitboard::BitBoard;
 use crate::board::Board;
 use crate::color::Color;
-use crate::topology::dilate;
+use crate::topology::{board_mask, components_bits, neighbors_bits};
+#[cfg(test)]
+use crate::topology::{dilate, flood};
 
 /// Result of the pure-eye analysis of a board.
 ///
@@ -79,23 +81,19 @@ pub fn secure_upper_bound<const ROWS: usize, const COLS: usize, const LANES: usi
     board: &Board<ROWS, COLS, LANES, NPOINTS>,
     color: Color,
 ) -> u32 {
-    let stones = board.stones(color);
-    if stones.is_empty() {
+    let s = board.stones(color).bits();
+    if s == 0 {
         return 0;
     }
-    if LANES == 1 {
-        let s = stones.bits();
-        let full: u64 = if NPOINTS >= 64 { !0u64 } else { (1u64 << NPOINTS) - 1 };
-        let near = s | crate::topology::neighbors_bits::<COLS, NPOINTS>(s);
-        let mut regions = [0u64; 64];
-        let n = crate::topology::components_bits::<COLS, NPOINTS>(full & !s, &mut regions);
-        return s.count_ones() + regions[..n].iter().filter(|&&r| r & !near == 0).map(|r| r.count_ones()).sum::<u32>();
-    }
-    secure_upper_bound_generic(board, color)
+    let near = s | neighbors_bits::<COLS, NPOINTS>(s);
+    let mut regions = [0u64; 64];
+    let n = components_bits::<COLS, NPOINTS>(board_mask::<NPOINTS>() & !s, &mut regions);
+    s.count_ones() + regions[..n].iter().filter(|&&r| r & !near == 0).map(|r| r.count_ones()).sum::<u32>()
 }
 
-/// [`secure_upper_bound`] on bitboards of any width (the original form, which
-/// the raw-bits path above must match).
+/// [`secure_upper_bound`] on bitboards (the original form, which the raw-bits
+/// one must match).
+#[cfg(test)]
 fn secure_upper_bound_generic<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: usize>(
     board: &Board<ROWS, COLS, LANES, NPOINTS>,
     color: Color,
@@ -150,15 +148,13 @@ fn analyze_color<const ROWS: usize, const COLS: usize, const LANES: usize, const
     if stones.is_empty() {
         return (BitBoard::EMPTY, BitBoard::EMPTY);
     }
-    if LANES == 1 {
-        let (alive, terr) = analyze_bits::<COLS, NPOINTS>(stones.bits(), board.stones(color.opponent()).bits());
-        return (BitBoard::from_lane0(alive), BitBoard::from_lane0(terr));
-    }
-    analyze_color_generic(board, color)
+    let (alive, terr) = analyze_bits::<COLS, NPOINTS>(stones.bits(), board.stones(color.opponent()).bits());
+    (BitBoard::from_bits(alive), BitBoard::from_bits(terr))
 }
 
-/// [`analyze_color`] on bitboards of any width (the original form, which
-/// [`analyze_bits`] must match on boards of at most 64 points).
+/// [`analyze_color`] on bitboards (the original form, which [`analyze_bits`]
+/// must match).
+#[cfg(test)]
 fn analyze_color_generic<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: usize>(
     board: &Board<ROWS, COLS, LANES, NPOINTS>,
     color: Color,
@@ -289,20 +285,21 @@ fn analyze_color_generic<const ROWS: usize, const COLS: usize, const LANES: usiz
     (alive_stones, territory)
 }
 
-/// [`analyze_color`] on the raw bits of a board of at most 64 points, with the
-/// same result. The regions and chains are found by the lane-parallel floods of
-/// [`crate::topology::components_bits`], adjacency is kept as bitmasks over chain
-/// and region indices, and the fixpoint counts every chain's healthy regions at
-/// once: a bit-sliced two-bit counter over chain indices (a half adder per
-/// region, `twos |= ones & m; ones |= m`) marks the chains with at least two.
+/// The pure-eye analysis of one colour on the raw bits of a board of at most
+/// 64 points. The regions and chains come from
+/// [`crate::topology::components_bits`], adjacency is kept as bitmasks over
+/// chain and region indices, and the fixpoint counts every chain's healthy
+/// regions at once: a bit-sliced two-bit counter over chain indices (a half
+/// adder per region, `twos |= ones & m; ones |= m`) marks the chains with at
+/// least two.
 fn analyze_bits<const COLS: usize, const NPOINTS: usize>(stones: u64, opp: u64) -> (u64, u64) {
-    let board: u64 = if NPOINTS >= 64 { !0u64 } else { (1u64 << NPOINTS) - 1 };
+    let board = board_mask::<NPOINTS>();
     let empties = board & !(stones | opp);
     let non_color = board & !stones;
-    let dil = |v: u64| v | crate::topology::neighbors_bits::<COLS, NPOINTS>(v);
+    let dil = |v: u64| v | neighbors_bits::<COLS, NPOINTS>(v);
 
     let mut regions = [0u64; 64];
-    let n_regions = crate::topology::components_bits::<COLS, NPOINTS>(non_color, &mut regions);
+    let n_regions = components_bits::<COLS, NPOINTS>(non_color, &mut regions);
     if n_regions < 2 {
         return (0, 0);
     }
@@ -314,7 +311,7 @@ fn analyze_bits<const COLS: usize, const NPOINTS: usize>(stones: u64, opp: u64) 
         return (0, 0);
     }
     let mut chains = [0u64; 64];
-    let n_chains = crate::topology::components_bits::<COLS, NPOINTS>(stones, &mut chains);
+    let n_chains = components_bits::<COLS, NPOINTS>(stones, &mut chains);
     let mut chain_dil = [0u64; 64];
     for c in 0..n_chains {
         chain_dil[c] = dil(chains[c]);
@@ -386,23 +383,15 @@ fn analyze_bits<const COLS: usize, const NPOINTS: usize>(stones: u64, opp: u64) 
 }
 
 /// 4-connected components of `seed`, written into `out[0..count]`.
+#[cfg(test)]
 fn components<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: usize>(
     seed: &BitBoard<LANES>,
     out: &mut [BitBoard<LANES>; NPOINTS],
 ) -> usize {
     let mut remaining = *seed;
     let mut count = 0usize;
-    while !remaining.is_empty() {
-        let first = remaining.iter().next().expect("non-empty just checked");
-        let mut comp: BitBoard<LANES> = BitBoard::EMPTY;
-        comp.set(first);
-        loop {
-            let grown = dilate::<ROWS, COLS, LANES, NPOINTS>(&comp).intersect(seed);
-            if grown == comp {
-                break;
-            }
-            comp = grown;
-        }
+    while let Some(first) = remaining.iter().next() {
+        let comp = flood::<COLS, LANES, NPOINTS>(BitBoard::singleton(first), seed);
         remaining = remaining.difference(&comp);
         out[count] = comp;
         count += 1;

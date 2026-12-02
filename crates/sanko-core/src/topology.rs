@@ -1,46 +1,28 @@
-//! Shared 4-connected dilation on `BitBoard<LANES>`. Kernel of every
-//! flood-fill in the engine (chain liberty counts, area scoring).
-//!
-//! For `LANES = 1` (every board up to 8×8 = 64 points) this is a straight-line
-//! shift+mask sequence: a handful of 64-bit ops, no branches, no table lookups.
+//! Bit-parallel board geometry on the raw bits of a board of at most 64
+//! points (one 64-bit word, `BitBoard<1>`): neighbours and dilation, floods and
+//! 4-connected components, and the single-point eyes of a colour. These are the
+//! kernels of every flood-fill in the engine (captures and liberties, area
+//! scoring, the pure-eye analysis): straight-line shift-and-mask sequences of a
+//! handful of word operations, no table lookups.
 
 use crate::bitboard::BitBoard;
+
+/// The on-board points of a board of `NPOINTS` (at most 64) points.
+#[inline]
+#[must_use]
+pub const fn board_mask<const NPOINTS: usize>() -> u64 {
+    if NPOINTS >= 64 { u64::MAX } else { (1u64 << NPOINTS) - 1 }
+}
 
 /// `b ∪ {orthogonal neighbors of every bit of b}` under 4-connectivity,
 /// respecting board bounds.
 #[inline]
 #[must_use]
-pub(crate) fn dilate<
-    const ROWS: usize,
-    const COLS: usize,
-    const LANES: usize,
-    const NPOINTS: usize,
->(
+pub(crate) fn dilate<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: usize>(
     b: &BitBoard<LANES>,
 ) -> BitBoard<LANES> {
-    if LANES == 1 {
-        let v = b.lane(0);
-        let north = v << COLS;
-        let south = v >> COLS;
-        let east = (v & not_col_mask::<COLS>(COLS - 1)) << 1;
-        let west = (v & not_col_mask::<COLS>(0)) >> 1;
-        let board_mask: u64 = if NPOINTS >= 64 {
-            !0u64
-        } else {
-            (1u64 << NPOINTS) - 1
-        };
-        let out = (v | north | south | east | west) & board_mask;
-        BitBoard::from_lane0(out)
-    } else {
-        let mut out = *b;
-        for idx in b {
-            let pt = crate::Point::<ROWS, COLS>::from_index_unchecked(idx);
-            for nb in pt.neighbors().into_iter().flatten() {
-                out.set(nb.index());
-            }
-        }
-        out
-    }
+    const { assert!(LANES == 1, "boards of at most 64 points") };
+    BitBoard::from_bits(b.bits() | neighbors_bits::<COLS, NPOINTS>(b.bits()))
 }
 
 /// Orthogonal neighbours of a ≤64-point board's bits (without the bits
@@ -52,8 +34,33 @@ pub(crate) const fn neighbors_bits<const COLS: usize, const NPOINTS: usize>(v: u
     let south = v >> COLS;
     let east = (v & not_col_mask::<COLS>(COLS - 1)) << 1;
     let west = (v & not_col_mask::<COLS>(0)) >> 1;
-    let board_mask: u64 = if NPOINTS >= 64 { !0u64 } else { (1u64 << NPOINTS) - 1 };
-    (north | south | east | west) & board_mask
+    (north | south | east | west) & board_mask::<NPOINTS>()
+}
+
+/// The points of `within` connected to `seed ∩ within` (raw bits): the
+/// 4-connected components of `within` that `seed` touches.
+#[inline]
+#[must_use]
+pub(crate) const fn flood_bits<const COLS: usize, const NPOINTS: usize>(seed: u64, within: u64) -> u64 {
+    let mut comp = seed & within;
+    loop {
+        let grown = (comp | neighbors_bits::<COLS, NPOINTS>(comp)) & within;
+        if grown == comp {
+            return comp;
+        }
+        comp = grown;
+    }
+}
+
+/// [`flood_bits`] on bitboards.
+#[inline]
+#[must_use]
+pub(crate) fn flood<const COLS: usize, const LANES: usize, const NPOINTS: usize>(
+    seed: BitBoard<LANES>,
+    within: &BitBoard<LANES>,
+) -> BitBoard<LANES> {
+    const { assert!(LANES == 1, "boards of at most 64 points") };
+    BitBoard::from_bits(flood_bits::<COLS, NPOINTS>(seed.bits(), within.bits()))
 }
 
 /// The 4-connected components of `set` (raw bits of a board of at most 64
@@ -66,14 +73,7 @@ pub(crate) fn components_bits<const COLS: usize, const NPOINTS: usize>(set: u64,
     let mut rest = set & !lone;
     let mut n = 0usize;
     while rest != 0 {
-        let mut c = rest & rest.wrapping_neg();
-        loop {
-            let g = (c | neighbors_bits::<COLS, NPOINTS>(c)) & rest;
-            if g == c {
-                break;
-            }
-            c = g;
-        }
+        let c = flood_bits::<COLS, NPOINTS>(rest & rest.wrapping_neg(), rest);
         out[n] = c;
         n += 1;
         rest &= !c;
@@ -115,7 +115,7 @@ pub(crate) const fn own_eye_bits<const ROWS: usize, const COLS: usize, const NPO
     own: u64,
     opp: u64,
 ) -> u64 {
-    let board: u64 = if NPOINTS >= 64 { !0u64 } else { (1u64 << NPOINTS) - 1 };
+    let board = board_mask::<NPOINTS>();
     let empt = board & !(own | opp);
     // No orthogonal neighbour empty or hostile: every on-board neighbour is ours.
     let closed = empt & !neighbors_bits::<COLS, NPOINTS>(empt | opp);
@@ -149,6 +149,7 @@ const fn not_col_mask<const COLS: usize>(col: usize) -> u64 {
 mod tests {
     use super::*;
 
+    /// Dilation point by point through the neighbour table.
     fn reference_dilate<const ROWS: usize, const COLS: usize, const LANES: usize>(
         b: &BitBoard<LANES>,
     ) -> BitBoard<LANES> {
@@ -245,7 +246,7 @@ mod tests {
 
     fn components_agree<const COLS: usize, const N: usize>(seed: u64) {
         let mut rng = crate::Rng::new(seed);
-        let full = if N >= 64 { u64::MAX } else { (1u64 << N) - 1 };
+        let full = board_mask::<N>();
         let mut out = [0u64; 64];
         for t in 0..3000u32 {
             let mut set = 0u64;
@@ -289,7 +290,7 @@ mod tests {
         let r = reference_dilate::<5, 5, 1>(&b);
         assert_eq!(d, r);
         let expected: u64 = (1 << 7) | (1 << 11) | (1 << 12) | (1 << 13) | (1 << 17);
-        assert_eq!(d.lane(0), expected);
+        assert_eq!(d.bits(), expected);
     }
 
     #[test]
@@ -300,7 +301,7 @@ mod tests {
         let r = reference_dilate::<5, 5, 1>(&b);
         assert_eq!(d, r);
         let expected: u64 = 1 | (1 << 1) | (1 << 5);
-        assert_eq!(d.lane(0), expected);
+        assert_eq!(d.bits(), expected);
     }
 
     #[test]
@@ -311,7 +312,7 @@ mod tests {
         let r = reference_dilate::<5, 5, 1>(&b);
         assert_eq!(d, r);
         let expected: u64 = (1 << 3) | (1 << 4) | (1 << 9);
-        assert_eq!(d.lane(0), expected);
+        assert_eq!(d.bits(), expected);
     }
 
     #[test]
@@ -322,7 +323,7 @@ mod tests {
         let r = reference_dilate::<5, 5, 1>(&b);
         assert_eq!(d, r);
         let expected: u64 = 1 | (1 << 5) | (1 << 6) | (1 << 10);
-        assert_eq!(d.lane(0), expected);
+        assert_eq!(d.bits(), expected);
     }
 
     #[test]
@@ -332,6 +333,6 @@ mod tests {
         let d = dilate::<7, 7, 1, 49>(&b);
         let r = reference_dilate::<7, 7, 1>(&b);
         assert_eq!(d, r);
-        assert_eq!(d.lane(0) & !((1u64 << 49) - 1), 0);
+        assert_eq!(d.bits() & !((1u64 << 49) - 1), 0);
     }
 }

@@ -7,6 +7,10 @@
 //! rather than naming `Board` / `Position` directly. They bind the four
 //! const generics consistently.
 //!
+//! Boards have at most 64 points (one 64-bit word per colour): the bit-parallel
+//! rules and analyses work on the raw bits, and `Board::new` rejects larger
+//! boards at compile time.
+//!
 //! The API serves the `sanko` solver and is not stable: it may change in any
 //! 0.x release.
 
@@ -42,7 +46,8 @@ pub use rng::Rng;
 pub use safety::{DecideMap, may_be_decided, no_cut_points, statically_decided, statically_decided_life};
 pub use score::{area_score, atari_dead, set_atari_dead, terminal_winner};
 pub use symmetry::Symmetry;
-pub use zobrist::{PASS_KEY, STM_BLACK, STM_WHITE};
+pub use topology::board_mask;
+pub use zobrist::{GOLDEN_GAMMA, PASS_KEY, STM_BLACK, STM_WHITE, mix64};
 
 /// Orthogonal neighbours of `v` (raw bits of a board of at most 64 points).
 #[inline]
@@ -56,6 +61,14 @@ pub const fn neighbors_bits<const COLS: usize, const NPOINTS: usize>(v: u64) -> 
 #[must_use]
 pub const fn dilate_bits<const COLS: usize, const NPOINTS: usize>(v: u64) -> u64 {
     v | topology::neighbors_bits::<COLS, NPOINTS>(v)
+}
+
+/// The points of `within` connected to `seed ∩ within` (raw bits of a board of
+/// at most 64 points).
+#[inline]
+#[must_use]
+pub const fn flood_bits<const COLS: usize, const NPOINTS: usize>(seed: u64, within: u64) -> u64 {
+    topology::flood_bits::<COLS, NPOINTS>(seed, within)
 }
 
 /// The 4-connected components of `set` (raw bits of a board of at most 64

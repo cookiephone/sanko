@@ -18,12 +18,41 @@
 //! neighbours, without `p`, and each opponent chain next to `p` loses the
 //! liberty `p`. Nothing else changes.
 
-use crate::topology::components_bits;
-use crate::topology::neighbors_bits;
+use crate::topology::{board_mask, components_bits, neighbors_bits};
 
-/// Chain statistics of one side: chains in atari, chains with two liberties,
-/// and the liberties of its chains added up.
-pub type ChainStats = (u32, u32, u32);
+/// Chain statistics of one side.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ChainStats {
+    /// Chains in atari (one liberty).
+    pub atari: u32,
+    /// Chains with two liberties.
+    pub two: u32,
+    /// The liberties of all chains added up.
+    pub libs: u32,
+}
+
+impl ChainStats {
+    /// The statistics of the chains of `stones` (raw bits of a board of at
+    /// most 64 points) with liberties among `empties`, counted afresh.
+    #[must_use]
+    pub fn of<const COLS: usize, const NPOINTS: usize>(stones: u64, empties: u64) -> Self {
+        let mut chains = [0u64; 64];
+        let n = components_bits::<COLS, NPOINTS>(stones, &mut chains);
+        chains[..n].iter().fold(Self::default(), |s, &c| s.add((neighbors_bits::<COLS, NPOINTS>(c) & empties).count_ones()))
+    }
+
+    /// With one more chain of `l` liberties.
+    #[inline]
+    const fn add(self, l: u32) -> Self {
+        Self { atari: self.atari + (l == 1) as u32, two: self.two + (l == 2) as u32, libs: self.libs + l }
+    }
+
+    /// Without a chain of `l` liberties.
+    #[inline]
+    const fn sub(self, l: u32) -> Self {
+        Self { atari: self.atari - (l == 1) as u32, two: self.two - (l == 2) as u32, libs: self.libs - l }
+    }
+}
 
 /// The stone moves of the side to move: which are not suicide, and what each captures.
 #[derive(Clone, Debug)]
@@ -45,33 +74,22 @@ pub struct MoveMap {
     opp_stats: ChainStats,
 }
 
-#[inline]
-const fn add(s: ChainStats, l: u32) -> ChainStats {
-    (s.0 + (l == 1) as u32, s.1 + (l == 2) as u32, s.2 + l)
-}
-
-#[inline]
-const fn sub(s: ChainStats, l: u32) -> ChainStats {
-    (s.0 - (l == 1) as u32, s.1 - (l == 2) as u32, s.2 - l)
-}
-
 impl MoveMap {
     /// The moves of the side owning `own` against `opp`.
     #[must_use]
     pub fn new<const COLS: usize, const NPOINTS: usize>(own: u64, opp: u64) -> Self {
-        let board: u64 = if NPOINTS >= 64 { !0u64 } else { (1u64 << NPOINTS) - 1 };
-        let empt = board & !(own | opp);
+        let empt = board_mask::<NPOINTS>() & !(own | opp);
         let mut chains = [0u64; 64];
         let mut caps = [0u64; 64];
         let mut libs_of = [0u64; 64];
         let mut chain_of = [0u8; 64];
         let mut safe = 0u64;
-        let mut own_stats = (0, 0, 0);
+        let mut own_stats = ChainStats::default();
         let m = components_bits::<COLS, NPOINTS>(own, &mut chains);
         for (i, &c) in chains[..m].iter().enumerate() {
             let libs = neighbors_bits::<COLS, NPOINTS>(c) & empt;
             libs_of[i] = libs;
-            own_stats = add(own_stats, libs.count_ones());
+            own_stats = own_stats.add(libs.count_ones());
             if libs & libs.wrapping_sub(1) != 0 {
                 safe |= libs;
             }
@@ -82,12 +100,12 @@ impl MoveMap {
             }
         }
         let mut capturing = 0u64;
-        let mut opp_stats = (0, 0, 0);
+        let mut opp_stats = ChainStats::default();
         let n = components_bits::<COLS, NPOINTS>(opp, &mut chains);
         for (j, &c) in chains[..n].iter().enumerate() {
             let libs = neighbors_bits::<COLS, NPOINTS>(c) & empt;
             libs_of[m + j] = libs;
-            opp_stats = add(opp_stats, libs.count_ones());
+            opp_stats = opp_stats.add(libs.count_ones());
             if libs.is_power_of_two() {
                 caps[libs.trailing_zeros() as usize] |= c;
                 capturing |= libs;
@@ -120,11 +138,11 @@ impl MoveMap {
             x &= x - 1;
             if seen & (1 << c) == 0 {
                 seen |= 1 << c;
-                own_stats = sub(own_stats, self.libs[c].count_ones());
+                own_stats = own_stats.sub(self.libs[c].count_ones());
                 merged |= self.libs[c];
             }
         }
-        own_stats = add(own_stats, (merged & !bit).count_ones());
+        own_stats = own_stats.add((merged & !bit).count_ones());
         let mut opp_stats = self.opp_stats;
         let mut x = around & self.opp;
         while x != 0 {
@@ -133,7 +151,7 @@ impl MoveMap {
             if seen & (1 << c) == 0 {
                 seen |= 1 << c;
                 let l = self.libs[c].count_ones();
-                opp_stats = add(sub(opp_stats, l), l - 1);
+                opp_stats = opp_stats.sub(l).add(l - 1);
             }
         }
         Some((own_stats, opp_stats))
@@ -181,13 +199,6 @@ mod tests {
         assert!(legal_moves > 1000 && captures > 50, "{R}x{C}: {legal_moves} legal, {captures} capturing");
     }
 
-    /// Chain statistics counted afresh: atari chains, two-liberty chains, liberties.
-    fn fresh<const C: usize, const N: usize>(stones: u64, empt: u64) -> ChainStats {
-        let mut chains = [0u64; 64];
-        let n = components_bits::<C, N>(stones, &mut chains);
-        chains[..n].iter().fold((0, 0, 0), |s, &c| add(s, (neighbors_bits::<C, N>(c) & empt).count_ones()))
-    }
-
     fn stats_agree<const R: usize, const C: usize, const L: usize, const N: usize>(seed: u64) {
         let mut rng = Rng::new(seed);
         let mut checked = 0;
@@ -208,8 +219,8 @@ mod tests {
                     let cb = child.board();
                     let empt = cb.empties().bits();
                     let want = (
-                        fresh::<C, N>(cb.stones(stm).bits(), empt),
-                        fresh::<C, N>(cb.stones(stm.opponent()).bits(), empt),
+                        ChainStats::of::<C, N>(cb.stones(stm).bits(), empt),
+                        ChainStats::of::<C, N>(cb.stones(stm.opponent()).bits(), empt),
                     );
                     match mm.child_stats::<C, N>(idx) {
                         Some(got) => {

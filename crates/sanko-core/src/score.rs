@@ -15,9 +15,8 @@ use core::sync::atomic::{AtomicBool, Ordering as AtomicOrdering};
 
 use crate::bitboard::BitBoard;
 use crate::color::Color;
-use crate::point::Point;
 use crate::position::Position;
-use crate::topology::dilate;
+use crate::topology::{dilate, flood};
 
 /// Experimental rule variant: MIGOS II's end-of-game convention (van der Werf &
 /// Winands 2009, §3.2). At a terminal position, chains with exactly one liberty
@@ -63,14 +62,7 @@ fn atari_chains<const ROWS: usize, const COLS: usize, const LANES: usize, const 
     let mut atari: BitBoard<LANES> = BitBoard::EMPTY;
     let mut rest = stones;
     while let Some(i) = rest.iter().next() {
-        let mut chain: BitBoard<LANES> = BitBoard::singleton(i);
-        loop {
-            let grown = dilate::<ROWS, COLS, LANES, NPOINTS>(&chain).intersect(&stones);
-            if grown == chain {
-                break;
-            }
-            chain = grown;
-        }
+        let chain = flood::<COLS, LANES, NPOINTS>(BitBoard::singleton(i), &stones);
         rest = rest.difference(&chain);
         if dilate::<ROWS, COLS, LANES, NPOINTS>(&chain).intersect(&empties).count() == 1 {
             atari = atari.union(&chain);
@@ -84,39 +76,20 @@ fn area_of<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOIN
     white_stones: BitBoard<LANES>,
     empties_bb: BitBoard<LANES>,
 ) -> (u32, u32) {
-    let mut visited: BitBoard<LANES> = BitBoard::EMPTY;
     let mut black = black_stones.count();
     let mut white = white_stones.count();
-
-    for r in 0..ROWS {
-        for c in 0..COLS {
-            let p = Point::<ROWS, COLS>::new_unchecked(r, c);
-            let i = p.index();
-            if !empties_bb.get(i) || visited.get(i) {
-                continue;
-            }
-            // Flood-fill the empty region starting at `p` by repeated
-            // dilate ∩ empties.
-            let mut region: BitBoard<LANES> = BitBoard::EMPTY;
-            region.set(i);
-            loop {
-                let grown =
-                    dilate::<ROWS, COLS, LANES, NPOINTS>(&region).intersect(&empties_bb);
-                if grown == region {
-                    break;
-                }
-                region = grown;
-            }
-            visited = visited.union(&region);
-            let region_size = region.count();
-            let dilated = dilate::<ROWS, COLS, LANES, NPOINTS>(&region);
-            let touches_black = !dilated.intersect(&black_stones).is_empty();
-            let touches_white = !dilated.intersect(&white_stones).is_empty();
-            match (touches_black, touches_white) {
-                (true, false) => black += region_size,
-                (false, true) => white += region_size,
-                _ => {}
-            }
+    // Each empty region, flooded from its first point.
+    let mut rest = empties_bb;
+    while let Some(i) = rest.iter().next() {
+        let region = flood::<COLS, LANES, NPOINTS>(BitBoard::singleton(i), &empties_bb);
+        rest = rest.difference(&region);
+        let dilated = dilate::<ROWS, COLS, LANES, NPOINTS>(&region);
+        let touches_black = !dilated.intersect(&black_stones).is_empty();
+        let touches_white = !dilated.intersect(&white_stones).is_empty();
+        match (touches_black, touches_white) {
+            (true, false) => black += region.count(),
+            (false, true) => white += region.count(),
+            _ => {}
         }
     }
     (black, white)

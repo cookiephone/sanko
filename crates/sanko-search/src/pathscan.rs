@@ -63,15 +63,15 @@ impl PathScan {
         (self.b1[n], self.b2[n])
     }
 
-    /// Whether one of the first `n` boards holds every stone of `ab` (black)
-    /// and `aw` (white), has at least `min_stones` stones, and hits the Bloom
+    /// Whether one of the first `n` boards holds every stone of `cb` (black)
+    /// and `cw` (white), has at least `min_stones` stones, and hits the Bloom
     /// filter (`bloom` for boards whose bits are in the first word, `sig` for
     /// the others).
     #[inline]
-    pub(crate) fn any_match(&self, n: usize, ab: u64, aw: u64, min_stones: u8, bloom: u64, sig: u64) -> bool {
+    pub(crate) fn any_match(&self, n: usize, cb: u64, cw: u64, min_stones: u8, bloom: u64, sig: u64) -> bool {
         // The vector loads below rely on it (one compare per call).
         assert!(n <= self.black.len(), "path scan of {n} boards past its {} boards", self.black.len());
-        imp::any_match(self, n, ab, aw, u64::from(min_stones), bloom, sig)
+        imp::any_match(self, n, cb, cw, u64::from(min_stones), bloom, sig)
     }
 }
 
@@ -83,14 +83,15 @@ mod imp {
         _mm512_mask_test_epi64_mask, _mm512_maskz_loadu_epi64, _mm512_set1_epi64,
     };
 
-    pub(super) fn any_match(scan: &super::PathScan, count: usize, ab: u64, aw: u64, min: u64, bloom: u64, sig: u64) -> bool {
+    pub(super) fn any_match(scan: &super::PathScan, count: usize, cb: u64, cw: u64, min: u64, bloom: u64, sig: u64) -> bool {
         debug_assert!(count <= scan.black.len());
         // SAFETY: AVX-512F is enabled at compile time (the cfg above). Every
-        // load is masked to the lanes below `n`, which index the five arrays
-        // (all of length at least `n`), and masked-off lanes are not read.
+        // load is masked to the lanes below `count`, which index the five
+        // arrays (all of length at least `count`), and masked-off lanes are
+        // not read.
         unsafe {
-            let vab = _mm512_set1_epi64(ab as i64);
-            let vaw = _mm512_set1_epi64(aw as i64);
+            let vab = _mm512_set1_epi64(cb as i64);
+            let vaw = _mm512_set1_epi64(cw as i64);
             let vmin = _mm512_set1_epi64(min as i64);
             let vbloom = _mm512_set1_epi64(bloom as i64);
             let vsig = _mm512_set1_epi64(sig as i64);
@@ -125,10 +126,10 @@ use portable as imp;
 /// AVX-512 one in the tests of builds that have both.
 #[cfg_attr(all(target_arch = "x86_64", target_feature = "avx512f", not(test)), allow(dead_code))]
 mod portable {
-    pub(super) fn any_match(s: &super::PathScan, n: usize, ab: u64, aw: u64, min: u64, bloom: u64, sig: u64) -> bool {
+    pub(super) fn any_match(s: &super::PathScan, n: usize, cb: u64, cw: u64, min: u64, bloom: u64, sig: u64) -> bool {
         (0..n).any(|i| {
-            s.black[i] & ab == ab
-                && s.white[i] & aw == aw
+            s.black[i] & cb == cb
+                && s.white[i] & cw == cw
                 && s.stones[i] >= min
                 && if s.b1[i] == 0 { sig & s.b2[i] == s.b2[i] } else { bloom & s.b1[i] == s.b1[i] }
         })
@@ -141,7 +142,7 @@ mod tests {
 
     #[test]
     fn any_match_agrees_with_testing_boards_one_by_one() {
-        let mut x = 0x9E37_79B9_7F4A_7C15u64;
+        let mut x = sanko_core::GOLDEN_GAMMA;
         let mut next = || {
             x ^= x << 13;
             x ^= x >> 7;
@@ -163,14 +164,14 @@ mod tests {
                 boards.push((black, white, stones, bloom));
             }
             let n = (next() % (len as u64 + 1)) as usize;
-            let (ab, aw) = if round % 3 == 0 { (0, 0) } else { (next() & next() & next(), next() & next() & next()) };
+            let (cb, cw) = if round % 3 == 0 { (0, 0) } else { (next() & next() & next(), next() & next() & next()) };
             let min = (next() % 20) as u8;
             let (bloom, sig) = (next() | next(), next() | next());
             let want = boards[..n].iter().any(|&(b, w, st, (b1, b2))| {
-                b & ab == ab && w & aw == aw && st >= min && if b1 == 0 { sig & b2 == b2 } else { bloom & b1 == b1 }
+                b & cb == cb && w & cw == cw && st >= min && if b1 == 0 { sig & b2 == b2 } else { bloom & b1 == b1 }
             });
-            assert_eq!(s.any_match(n, ab, aw, min, bloom, sig), want, "round {round}");
-            assert_eq!(portable::any_match(&s, n, ab, aw, u64::from(min), bloom, sig), want, "round {round} (portable)");
+            assert_eq!(s.any_match(n, cb, cw, min, bloom, sig), want, "round {round}");
+            assert_eq!(portable::any_match(&s, n, cb, cw, u64::from(min), bloom, sig), want, "round {round} (portable)");
             hits += usize::from(want);
             s.pop();
         }

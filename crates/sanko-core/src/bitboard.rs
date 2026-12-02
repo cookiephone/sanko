@@ -96,22 +96,10 @@ impl<const LANES: usize> BitBoard<LANES> {
         self.lanes[0]
     }
 
-    #[inline]
-    #[must_use]
-    pub(crate) const fn lane(&self, i: usize) -> u64 {
-        self.lanes[i]
-    }
-
     /// A bitboard of the first 64 points (the whole board up to 64 points).
     #[inline]
     #[must_use]
     pub const fn from_bits(v: u64) -> Self {
-        Self::from_lane0(v)
-    }
-
-    #[inline]
-    #[must_use]
-    pub(crate) const fn from_lane0(v: u64) -> Self {
         let mut lanes = [0u64; LANES];
         lanes[0] = v;
         Self { lanes }
@@ -190,12 +178,10 @@ impl<const LANES: usize> IntoIterator for &BitBoard<LANES> {
 
 impl<const LANES: usize> core::fmt::Debug for BitBoard<LANES> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        let bits: alloc::vec::Vec<usize> = self.iter().collect();
+        let bits: Vec<usize> = self.iter().collect();
         write!(f, "BitBoard<{LANES}>({bits:?})")
     }
 }
-
-extern crate alloc;
 
 #[derive(Clone, Debug)]
 pub struct Iter<const LANES: usize> {

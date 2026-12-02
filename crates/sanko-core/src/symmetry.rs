@@ -5,8 +5,7 @@
 //! rotations plus the two diagonal reflections, giving the full D4 group of
 //! order 8.
 
-extern crate alloc;
-
+/// A board symmetry. The discriminants index [`Symmetry::ALL`].
 #[derive(Copy, Clone, Eq, PartialEq, Debug, Hash)]
 pub enum Symmetry {
     Identity,
@@ -24,6 +23,18 @@ pub enum Symmetry {
 }
 
 impl Symmetry {
+    /// Every symmetry, the four of rectangular boards first.
+    pub const ALL: [Self; 8] = [
+        Self::Identity,
+        Self::FlipH,
+        Self::FlipV,
+        Self::Rot180,
+        Self::Rot90,
+        Self::Rot270,
+        Self::DiagMain,
+        Self::DiagAnti,
+    ];
+
     #[inline]
     #[must_use]
     pub const fn apply_rc(self, r: usize, c: usize, rows: usize, cols: usize) -> (usize, usize) {
@@ -63,23 +74,8 @@ impl Symmetry {
     /// Square boards get full D4 (8 elements), rectangular ones Klein four (4).
     #[must_use]
     pub const fn all_for(rows: usize, cols: usize) -> &'static [Self] {
-        const RECTANGULAR: [Symmetry; 4] = [
-            Symmetry::Identity,
-            Symmetry::FlipH,
-            Symmetry::FlipV,
-            Symmetry::Rot180,
-        ];
-        const SQUARE: [Symmetry; 8] = [
-            Symmetry::Identity,
-            Symmetry::FlipH,
-            Symmetry::FlipV,
-            Symmetry::Rot180,
-            Symmetry::Rot90,
-            Symmetry::Rot270,
-            Symmetry::DiagMain,
-            Symmetry::DiagAnti,
-        ];
-        if rows == cols { &SQUARE } else { &RECTANGULAR }
+        let all: &'static [Self] = &Self::ALL;
+        if rows == cols { all } else { all.split_at(4).0 }
     }
 }
 

@@ -36,11 +36,11 @@ pub enum PlayError {
     PositionalSuperko,
 }
 
-/// State needed to reverse a `play()` call. `pushed_hash = Some(h)` means
-/// `play` pushed hash `h` onto history (always true for stone moves).
+/// State needed to reverse a `play()` call. `pushed_key = Some(k)` means
+/// `play` pushed board key `k` onto the history (always for stone moves).
 /// `None` means `play` did not push (always for passes: since they don't
 /// change the board, they don't add to PSK history). `unmake` pops iff
-/// `pushed_hash` is Some.
+/// `pushed_key` is Some.
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 pub struct UndoInfo<
     const ROWS: usize,
@@ -52,10 +52,21 @@ pub struct UndoInfo<
     prev_to_move: Color,
     prev_consecutive_passes: u8,
     /// The board key pushed to the history (stone moves only).
-    pushed_hash: Option<u128>,
+    pushed_key: Option<u128>,
     /// Stones removed by this move. Empty bitboard if no captures (or for
     /// passes).
     pub captures: BitBoard<LANES>,
+}
+
+impl<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: usize>
+    UndoInfo<ROWS, COLS, LANES, NPOINTS>
+{
+    /// Whether the move was a stone move (it pushed its board to the history).
+    #[inline]
+    #[must_use]
+    pub const fn was_stone(&self) -> bool {
+        self.pushed_key.is_some()
+    }
 }
 
 #[derive(Clone, Eq, PartialEq)]
@@ -113,15 +124,6 @@ impl<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: us
         self.board.stone_count()
     }
 
-    /// Iterator over empty intersections in row-major index order (the
-    /// stone-move candidates).
-    pub fn empty_points(&self) -> impl Iterator<Item = Point<ROWS, COLS>> + '_ {
-        self.board
-            .empties()
-            .iter()
-            .map(Point::<ROWS, COLS>::from_index_unchecked)
-    }
-
     /// Test whether a move is legal under the current position **and** the
     /// supplied PSK history. Does not mutate either.
     #[must_use]
@@ -138,44 +140,40 @@ impl<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: us
     /// repeat (the GHI exclusion target).
     #[must_use]
     pub fn board_hash_after(&self, p: Point<ROWS, COLS>) -> Option<u64> {
-        self.board_after(p).map(|b| b.hash())
+        self.board_after(p).ok().map(|(b, _)| b.hash())
     }
 
     /// Board key (exact, see `Board::key`) the stone move at `p` would produce,
     /// ignoring superko. `None` if the point is occupied or the move is suicide.
     #[must_use]
     pub fn board_key_after(&self, p: Point<ROWS, COLS>) -> Option<u128> {
-        self.board_after(p).map(|b| b.key())
+        self.board_after(p).ok().map(|(b, _)| b.key())
     }
 
-    fn board_after(&self, p: Point<ROWS, COLS>) -> Option<Board<ROWS, COLS, LANES, NPOINTS>> {
+    /// The board after a stone at `p` and the stones it captures, ignoring
+    /// superko (the only rule this does not check).
+    ///
+    /// # Errors
+    /// [`PlayError::Occupied`] or [`PlayError::Suicide`].
+    fn board_after(&self, p: Point<ROWS, COLS>) -> Result<(Board<ROWS, COLS, LANES, NPOINTS>, BitBoard<LANES>), PlayError> {
         if self.board.at(p).is_some() {
-            return None;
-        }
-        let mut new_board = self.board;
-        new_board.place(p, self.to_move);
-        resolve_captures(&mut new_board, p, self.to_move);
-        if !chain_has_liberty(&new_board, p) {
-            return None;
-        }
-        Some(new_board)
-    }
-
-    /// The captures and resulting board hash of the stone move at `p`, ignoring
-    /// superko, or `None` if occupied or suicide. Non-mutating: lets a search
-    /// compute child keys (e.g. to warm caches) without touching the history.
-    #[must_use]
-    pub fn preview_stone(&self, p: Point<ROWS, COLS>) -> Option<(BitBoard<LANES>, u64)> {
-        if self.board.at(p).is_some() {
-            return None;
+            return Err(PlayError::Occupied);
         }
         let mut new_board = self.board;
         new_board.place(p, self.to_move);
         let captures = resolve_captures(&mut new_board, p, self.to_move);
         if !chain_has_liberty(&new_board, p) {
-            return None;
+            return Err(PlayError::Suicide);
         }
-        Some((captures, new_board.hash()))
+        Ok((new_board, captures))
+    }
+
+    /// The captures and resulting board hash of the stone move at `p`, ignoring
+    /// superko, or `None` if occupied or suicide (the tests' reference for
+    /// [`crate::MoveMap`]).
+    #[cfg(test)]
+    pub(crate) fn preview_stone(&self, p: Point<ROWS, COLS>) -> Option<(BitBoard<LANES>, u64)> {
+        self.board_after(p).ok().map(|(b, captures)| (captures, b.hash()))
     }
 
     /// Apply a move, updating both `self` and `history`. On failure, neither
@@ -190,25 +188,28 @@ impl<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: us
         history: &mut HashHistory,
     ) -> Result<UndoInfo<ROWS, COLS, LANES, NPOINTS>, PlayError> {
         match mv {
-            Move::Pass => Ok(self.do_pass(history)),
-            Move::Stone(p) => self.play_stone(p, history),
+            Move::Pass => Ok(self.do_pass()),
+            Move::Stone(p) => {
+                let (board, captures) = self.board_after(p)?;
+                self.commit(board, captures, history)
+            }
         }
     }
 
     /// Reverse a previous successful `play`. The same `history` that was used
     /// in `play` must be passed. This is checked (in debug builds only) by the
-    /// `pushed_hash` matching the top of the stack (only popped for stone moves).
+    /// `pushed_key` matching the top of the stack (only popped for stone moves).
     pub fn unmake(
         &mut self,
         undo: &UndoInfo<ROWS, COLS, LANES, NPOINTS>,
         history: &mut HashHistory,
     ) {
-        if let Some(pushed) = undo.pushed_hash {
+        if let Some(pushed) = undo.pushed_key {
             let popped = history.pop();
             debug_assert_eq!(
                 popped,
                 Some(pushed),
-                "history top did not match UndoInfo.pushed_hash — caller mixed up history objects"
+                "history top did not match UndoInfo.pushed_key — caller mixed up history objects"
             );
         }
         self.board = undo.prev_board;
@@ -220,15 +221,12 @@ impl<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: us
     /// Passes never violate PSK (the resulting board is identical to the
     /// pre-pass board, which is already on the path, so PSK as applied to
     /// stone moves can't be triggered by a pass).
-    const fn do_pass(
-        &mut self,
-        _history: &mut HashHistory,
-    ) -> UndoInfo<ROWS, COLS, LANES, NPOINTS> {
+    const fn do_pass(&mut self) -> UndoInfo<ROWS, COLS, LANES, NPOINTS> {
         let prev = UndoInfo {
             prev_board: self.board,
             prev_to_move: self.to_move,
             prev_consecutive_passes: self.consecutive_passes,
-            pushed_hash: None,
+            pushed_key: None,
             captures: BitBoard::EMPTY,
         };
         self.consecutive_passes = self.consecutive_passes.saturating_add(1);
@@ -242,15 +240,7 @@ impl<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: us
         p: Point<ROWS, COLS>,
         history: &HashHistory,
     ) -> Result<(), PlayError> {
-        if self.board.at(p).is_some() {
-            return Err(PlayError::Occupied);
-        }
-        let mut new_board = self.board;
-        new_board.place(p, self.to_move);
-        resolve_captures(&mut new_board, p, self.to_move);
-        if !chain_has_liberty(&new_board, p) {
-            return Err(PlayError::Suicide);
-        }
+        let (new_board, _) = self.board_after(p)?;
         if history.contains(new_board.key()) {
             return Err(PlayError::PositionalSuperko);
         }
@@ -270,69 +260,40 @@ impl<const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS: us
         history: &mut HashHistory,
     ) -> Result<UndoInfo<ROWS, COLS, LANES, NPOINTS>, PlayError> {
         debug_assert!(self.board.at(p).is_none(), "play_known onto an occupied point");
-        let prev_board = self.board;
-        let prev_to_move = self.to_move;
-        let prev_consecutive_passes = self.consecutive_passes;
-        let opp = self.to_move.opponent();
-        self.board.place(p, self.to_move);
+        let mut board = self.board;
+        board.place(p, self.to_move);
         for idx in &caps {
-            self.board.remove(Point::<ROWS, COLS>::from_index_unchecked(idx), opp);
+            board.remove(Point::<ROWS, COLS>::from_index_unchecked(idx), self.to_move.opponent());
         }
-        debug_assert!(chain_has_liberty(&self.board, p), "play_known of a suicide");
-        let new_key = self.board.key();
-        if history.contains(new_key) {
-            self.board = prev_board;
-            return Err(PlayError::PositionalSuperko);
-        }
-        self.consecutive_passes = 0;
-        self.to_move = opp;
-        history.push(new_key);
-        Ok(UndoInfo {
-            prev_board,
-            prev_to_move,
-            prev_consecutive_passes,
-            pushed_hash: Some(new_key),
-            captures: caps,
-        })
+        debug_assert!(chain_has_liberty(&board, p), "play_known of a suicide");
+        self.commit(board, caps, history)
     }
 
-    fn play_stone(
+    /// Make `board`, the board after a stone move of the side to move that
+    /// captured `captures`, the current one, unless it repeats a board of
+    /// `history` (positional superko).
+    fn commit(
         &mut self,
-        p: Point<ROWS, COLS>,
+        board: Board<ROWS, COLS, LANES, NPOINTS>,
+        captures: BitBoard<LANES>,
         history: &mut HashHistory,
     ) -> Result<UndoInfo<ROWS, COLS, LANES, NPOINTS>, PlayError> {
-        if self.board.at(p).is_some() {
-            return Err(PlayError::Occupied);
-        }
-        let prev_board = self.board;
-        let prev_to_move = self.to_move;
-        let prev_consecutive_passes = self.consecutive_passes;
-
-        self.board.place(p, self.to_move);
-        let captures = resolve_captures(&mut self.board, p, self.to_move);
-
-        if !chain_has_liberty(&self.board, p) {
-            self.board = prev_board;
-            return Err(PlayError::Suicide);
-        }
-
-        let new_key = self.board.key();
+        let new_key = board.key();
         if history.contains(new_key) {
-            self.board = prev_board;
             return Err(PlayError::PositionalSuperko);
         }
-
+        history.push(new_key);
+        let undo = UndoInfo {
+            prev_board: self.board,
+            prev_to_move: self.to_move,
+            prev_consecutive_passes: self.consecutive_passes,
+            pushed_key: Some(new_key),
+            captures,
+        };
+        self.board = board;
         self.consecutive_passes = 0;
         self.to_move = self.to_move.opponent();
-        history.push(new_key);
-
-        Ok(UndoInfo {
-            prev_board,
-            prev_to_move,
-            prev_consecutive_passes,
-            pushed_hash: Some(new_key),
-            captures,
-        })
+        Ok(undo)
     }
 }
 

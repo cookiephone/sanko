@@ -35,6 +35,7 @@
 
 use crate::color::Color;
 use crate::position::Position;
+use crate::topology::{board_mask, flood, flood_bits, neighbors_bits};
 
 /// If the winner is forced by the pure-eye analysis + worst-case remainder
 /// arithmetic, return `Some(winner)`. Otherwise `None`, and the caller must
@@ -118,15 +119,7 @@ pub fn may_be_decided<
         let Some(first) = rest.iter().next() else {
             return false;
         };
-        let mut comp = crate::BitBoard::<LANES>::singleton(first);
-        loop {
-            let grown = crate::topology::dilate::<ROWS, COLS, LANES, NPOINTS>(&comp).intersect(&rest);
-            if grown == comp {
-                break;
-            }
-            comp = grown;
-        }
-        comp != rest
+        flood::<COLS, LANES, NPOINTS>(crate::BitBoard::singleton(first), &rest) != rest
     };
     two_regions(Color::Black) || two_regions(Color::White)
 }
@@ -134,24 +127,14 @@ pub fn may_be_decided<
 /// Whether `rest` (raw bits) has two or more 4-connected regions.
 #[inline]
 fn two_regions_bits<const COLS: usize, const NPOINTS: usize>(rest: u64) -> bool {
-    if rest == 0 {
-        return false;
-    }
-    let mut comp = rest & rest.wrapping_neg();
-    loop {
-        let grown = (comp | crate::topology::neighbors_bits::<COLS, NPOINTS>(comp)) & rest;
-        if grown == comp {
-            return comp != rest;
-        }
-        comp = grown;
-    }
+    rest != 0 && flood_bits::<COLS, NPOINTS>(rest & rest.wrapping_neg(), rest) != rest
 }
 
-/// The points of `r` (raw bits) whose neighbour at `(dr, dc)` lies in `r`,
-/// moved onto the point itself.
+/// The points whose neighbour at `(dr, dc)` lies in `set` (raw bits): `set`
+/// moved by the opposite step.
 #[inline]
 const fn toward<const COLS: usize, const NPOINTS: usize>(set: u64, dr: isize, dc: isize) -> u64 {
-    let board: u64 = if NPOINTS >= 64 { !0u64 } else { (1u64 << NPOINTS) - 1 };
+    let board = board_mask::<NPOINTS>();
     let offset = dr * COLS as isize + dc;
     let moved = if offset >= 0 { set >> offset } else { set << -offset };
     // A step east from the last column (or west from the first) would wrap into the next row.
@@ -228,7 +211,7 @@ impl DecideMap {
     ) -> Self {
         let points = NPOINTS as i32;
         let always = 0 > 2 * points + komi_times_two || komi_times_two > 2 * points;
-        let full: u64 = if NPOINTS >= 64 { !0u64 } else { (1u64 << NPOINTS) - 1 };
+        let full = board_mask::<NPOINTS>();
         let stm = pos.to_move();
         let board = pos.board();
         let rm = full & !board.stones(stm).bits();
@@ -236,15 +219,7 @@ impl DecideMap {
         let mut regions_m = 0u8;
         let mut left = rm;
         while left != 0 && regions_m < 3 {
-            let mut comp = left & left.wrapping_neg();
-            loop {
-                let grown = (comp | crate::topology::neighbors_bits::<COLS, NPOINTS>(comp)) & rm;
-                if grown == comp {
-                    break;
-                }
-                comp = grown;
-            }
-            left &= !comp;
+            left &= !flood_bits::<COLS, NPOINTS>(left & left.wrapping_neg(), rm);
             regions_m += 1;
         }
         Self {
@@ -271,7 +246,7 @@ impl DecideMap {
         let rest = self.rm & !bit;
         match self.regions_m {
             3 => true,
-            2 => self.rm & crate::topology::neighbors_bits::<COLS, NPOINTS>(bit) != 0,
+            2 => self.rm & neighbors_bits::<COLS, NPOINTS>(bit) != 0,
             1 if rest == 0 || self.simple_m & bit != 0 => false,
             _ => two_regions_bits::<COLS, NPOINTS>(rest),
         }
@@ -411,15 +386,7 @@ mod tests {
             let mut left = r;
             let mut n = 0;
             while left != 0 {
-                let mut comp = left & left.wrapping_neg();
-                loop {
-                    let g = (comp | crate::topology::neighbors_bits::<C, N>(comp)) & r;
-                    if g == comp {
-                        break;
-                    }
-                    comp = g;
-                }
-                left &= !comp;
+                left &= !flood_bits::<C, N>(left & left.wrapping_neg(), r);
                 n += 1;
             }
             n
@@ -504,32 +471,6 @@ mod tests {
         // b_secure = 0 (0 > -182). Black wins outright.
         let p = Position3x3::new();
         assert_eq!(statically_decided(&p, -200), Some(Color::Black));
-    }
-
-    #[test]
-    fn black_alive_group_decides_3x3_komi_0() {
-        // Construct via Position::play a 3x3 where Black's group occupies
-        // most of the board and is alive.
-        //
-        // Hand-built target:
-        //   X X X
-        //   X . X       (1,1) is the eye-region,
-        //   X X X       except: this isn't 2 eyes, it's 1 eye → not alive.
-        //
-        // Simpler: a position where b_secure is large enough that even at
-        // komi 0 black wins outright. Set up by direct board mutation is
-        // ideal, but a Position cannot be built from a Board. Use a play sequence that
-        // builds an alive shape on 5x5 instead, where we have room for two
-        // eyes.
-        //
-        // We do this by skipping to a position via legal moves. Setup is
-        // tedious, so instead validate the property on the empty
-        // Position::new and just check that the result respects the safety
-        // arithmetic. For a proper integration test, we exercise this
-        // through the search-level smoke tests.
-        let p = Position3x3::new();
-        // Sanity: empty 3x3 with neutral komi 0 is not statically decided.
-        assert_eq!(statically_decided(&p, 0), None);
     }
 
     #[test]
