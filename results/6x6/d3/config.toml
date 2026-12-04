@@ -1,0 +1,35 @@
+# 6x6 after C3 D4 D3: Black wins at komi 3.5. The root resumes the snapshot of a two-hour calibration run at
+# C3 D4, runs 6 hours, then splits into White's replies, and a reply that has not finished after 6 hours splits
+# once more (max_depth 2). Sanko 0.5.5 with 48-byte proof entries: 32 GiB unproven, 800 GiB proof, 8 GiB
+# static cache, 128 threads.
+
+[sanko]
+# the solver: Sanko 0.5.5 (source 6190f1550aede4b6), a build of 0.5.5 whose proof entries take 48 bytes on 33 to 36 points
+binary = "sanko"
+args = "--regions --region-interior 8 --keep-tempo --pn-tt-log 29 --proof-gib 800 --sc-log 30"
+threads = 128
+prefix = "numactl --interleave=all"
+prune = true
+
+[policy]
+max_jobs = 10
+slice = "6h"
+checkpoint_every = "3h"
+split_after = "6h"
+candidates = 2
+max_depth = 2
+retries = 2
+split_pressure = 60.0
+proof_slots = 17895697064
+rate_guess = 7.0e6
+min_slice = "1h"
+
+[backend]
+kind = "slurm"
+# site-specific scheduler arguments removed (one node share of 96 or 128 cores per part, 7.5 h jobs)
+
+[controller]
+interval = "2m"
+# site-specific scheduler arguments removed (one node share of 96 or 128 cores per part, 7.5 h jobs)
+python = "python3"
+

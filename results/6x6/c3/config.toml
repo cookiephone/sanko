@@ -1,0 +1,37 @@
+# 6x6 lower bound: Black wins at komi 3.5 after C3, for every White reply (21 up to symmetry). D4 is proven by
+# the plan d3 (after C3 D4 D3), grafted. The root runs 6 hours, then splits into White's replies, and a part that
+# has not finished after 6 hours splits again, down to depth 6. Sanko 0.5.5 with 48-byte proof entries: 32 GiB
+# unproven, 400 GiB proof, 8 GiB static cache, 96 threads.
+
+[sanko]
+# the solver: Sanko 0.5.5 (source 6190f1550aede4b6), a build of 0.5.5 whose proof entries take 48 bytes on 33 to 36 points
+binary = "sanko"
+args = "--regions --region-interior 8 --keep-tempo --pn-tt-log 29 --proof-gib 400 --sc-log 30"
+threads = 96
+prefix = "numactl --interleave=all"
+prune = true
+
+[policy]
+max_jobs = 360
+slice = "6h"
+checkpoint_every = "3h"
+split_after = "6h"
+candidates = 2
+max_depth = 6
+retries = 2
+split_pressure = 60.0
+proof_slots = 8947848533
+rate_guess = 4.0e6
+min_slice = "1h"
+fallback_seeds_from_depth = 2
+spread_depth = 1
+
+[backend]
+kind = "slurm"
+# site-specific scheduler arguments removed (one node share of 96 or 128 cores per part, 7.5 h jobs)
+
+[controller]
+interval = "2m"
+# site-specific scheduler arguments removed (one node share of 96 or 128 cores per part, 7.5 h jobs)
+python = "python3"
+

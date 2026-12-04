@@ -1,0 +1,16 @@
+sanko 0.5.5 (source 6190f1550aede4b6)
+sanko 0.5.5 (source 6190f1550aede4b6): --rows 6 --cols 6 --komi 3.5 --moves C3,D4 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 29 --proof-gib 800 --sc-log 30 --threads 128 --plain --progress --checkpoint calib1.ckpt --stop-after 2h
+solving 6x6 komi=3.5 (tt 2^29 buckets = 851967 MB, eps=0.15, prune_for=Some(Black), threads=128, vl_free=16, prior=learned(scale 64)) ...
+winner: None   nodes: 40556106254   children: 1028374130664   elapsed: 8363.530s   nodes/s: 4849161
+leaves: terminal=21446726576 static=14127   tt: probes=1006927389979 hits=149453925649   max_ply=29   sym_merged=93645
+ghi: proofs_stored=19247 reused=34555  reject target=0 bloom=4  twin hits=0 stores=2 frame-rejects=0  psk_exclusions=14824527
+static: rejected (superko-unsafe on path)=0  transfers rejected by territory=0  territory-pruned moves=66472843
+128-bit proof check: mismatches=0  proofs with one target: 2
+path-specific proofs: two-targets=0  symmetry-merge=0  from-table=0  alternates: twin-child=0  base-taken=0  stored=0 reused=0
+simulation: attempts=4393 successes=3627 nodes=20248
+closed-region solver leaves: 0  failures [unused, too big, <2 pure eyes, local loss]: [0, 6724418, 0, 353]
+first-visit expansions: 28952846621 of 40556106254 (1.40x revisit factor)
+root moves: 22:6504448:37683200 12:3657728:34209792 13:4571136:33456128 21:4603904:31555584 31:3743744:28278784 11:6578176:37421056 14:6889472:30867456 41:6160384:32669696 02:2387968:31850496 03:3047424:31260672 20:3915776:40173568 30:3981312:38862848 01:3178496:39583744 04:3850240:38141952 10:2904064:35389440 40:3739648:32243712 00:1636352:43057152 05:1425408:47710208 50:1527808:36700160 pass:0:inf
+checkpoint: 1 snapshots written to calib1.ckpt
+stopped: --stop-after reached before a result
+exit 75 So 25. Okt 14:32:24 CET 2026

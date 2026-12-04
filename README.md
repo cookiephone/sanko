@@ -14,32 +14,34 @@ A learned prior (a logistic model over cheap board features) orders the search, 
 
 ## New Board Values
 
-The value of a board is Black's winning margin with optimal play under PSK. It is established by a Black win at komi `v - 0.5` and a White win at komi `v + 0.5`. The table lists the boards of 4 to 35 points with at most 19 columns that have a value or a bound.
+The value of a board is Black's winning margin with optimal play under PSK. It is established by a Black win at komi `v - 0.5` and a White win at komi `v + 0.5`. The table lists the boards of 4 to 36 points with at most 19 columns that have a value or a bound.
 
-| n | 1×n | 2×n | 3×n | 4×n | 5×n |
-| :-: | :-: | :-: | :-: | :-: | :-: |
-| 2 | | 1 | | | |
-| 3 | | 0 | 9 | | |
-| 4 | 4 | 8 | 4 | 2 | |
-| 5 | 0 | 10 | 15 | **20** | 25 |
-| 6 | 1 | 12 | 18 | **8** | **4** |
-| 7 | 2 | 14 | **21** | **12**† | ≤ **9**\* |
-| 8 | 3 | 16 | **24** | **6**\* | |
-| 9 | 0 | 18 | **5** | | |
-| 10 | **1** | **4** | **8**\* | | |
-| 11 | **2** | **6** | **9**\* | | |
-| 12 | **2** | **4**\* | | | |
-| 13 | **0**\* | **6**\* | | | |
-| 14 | **1**\* | **4**\* | | | |
-| 15 | **2**\* | **6**\* | | | |
-| 16 | **1**\* | **4**\* | | | |
-| 17 | **0**\* | | | | |
-| 18 | **1**\* | | | | |
-| 19 | **2**\* | | | | |
+| n | 1×n | 2×n | 3×n | 4×n | 5×n | 6×n |
+| :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| 2 | | 1 | | | | |
+| 3 | | 0 | 9 | | | |
+| 4 | 4 | 8 | 4 | 2 | | |
+| 5 | 0 | 10 | 15 | **20** | 25 | |
+| 6 | 1 | 12 | 18 | **8** | **4** | ≥ **4**\* |
+| 7 | 2 | 14 | **21** | **12**† | ≤ **9**\* | |
+| 8 | 3 | 16 | **24** | **6**\* | | |
+| 9 | 0 | 18 | **5** | | | |
+| 10 | **1** | **4** | **8**\* | | | |
+| 11 | **2** | **6** | **9**\* | | | |
+| 12 | **2** | **4**\* | | | | |
+| 13 | **0**\* | **6**\* | | | | |
+| 14 | **1**\* | **4**\* | | | | |
+| 15 | **2**\* | **6**\* | | | | |
+| 16 | **1**\* | **4**\* | | | | |
+| 17 | **0**\* | | | | | |
+| 18 | **1**\* | | | | | |
+| 19 | **2**\* | | | | | |
 
-**Bold**: first value under PSK, by Sanko. \*: no earlier value under any rules. †: differs from the basic-ko value (28 on 4×7). ≤: upper bound so far. Plain values were known before or are small boards that agree with the literature.
+**Bold**: first value under PSK, by Sanko. \*: no earlier value under any rules. †: differs from the basic-ko value (28 on 4×7). ≤, ≥: upper or lower bound so far. Plain values were known before or are small boards that agree with the literature.
 
 Where bold boards had earlier solutions, they used basic ko (MIGOS, van der Werf and Winands 2009). Values marked with \* had no earlier value under any rules: MIGOS stopped at 1×12 and 2×11, and for 3×10 it found only the lower bound 6. The linear values from 1×9 to 1×15 repeat 0, 1, 2, 2 with period four, but 1×16 is worth 1, not 2, and 1×17, 1×18 and 1×19 return to the pattern with 0, 1 and 2. 4×8, 3×11, 2×16 and 1×19 were solved after the paper, each side on one machine. On 4×8, Black wins at komi 5.5 with D3 in 8.6 hours and White at 6.5 in 6.1 hours (Sanko 0.5.1). On 3×11, Black wins at komi 8.5 with E2 in 49 hours (0.5.1) and White at 9.5 (0.5.3). On 2×16, Black wins at komi 3.5 with H2 in 45 hours and White at 4.5 in 89 hours (0.5.1), so the 2×n values alternate between 4 and 6 from 2×10 to 2×16. On 1×19, Black wins at komi 1.5 with B1 in 54 hours (0.5.3, with ε = 2.0 for the last 6 of them) and White at 2.5 in 46 hours (0.5.5, ε = 1.0). At 32 and 33 points they are the first boards above 30 points with a value under any rules (MIGOS covered boards of up to 30 points). On 5×7, at 35 points, White wins at komi 9.5 in 53 hours (0.5.5, pruned for White), so its value is at most 9. On the boards that both rule sets cover, the PSK value equals the basic-ko value, except on 4×7, which is worth 28 under basic ko but only 12 under PSK. Smaller boards agree with the literature.
+
+6×6 is worth at least 4: Black wins at komi 3.5 after C3. The proof was split into 13,271 parts, each an ordinary Sanko solve pruned for Black that splits into its children after six hours. They ran for 29,167 hours on machines of four types over 38 days (6.54 × 10^14 expansions). Black answers C5 to seven of White's 21 symmetry-unique replies, and the check of the logs alone accepts the claim from 8,529 of them ([`results/6x6/`](results/6x6/)). The value of 6×6 still needs a White proof at komi 4.5.
 
 [`results/`](results/) holds the output of every run behind these values. The first line of each log names the build (version and a fingerprint of the solver source) and the full command line.
 
