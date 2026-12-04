@@ -2,202 +2,202 @@ Build: sanko 0.4.1 (63014da88da067d1), sanko 0.4.2 (af01dd77d1c0e3b0), sanko 0.5
 
 | # | Run | Build | Winner | Winning move | Expansions | Time (s) | Threads | Log |
 | ---: | --- | --- | --- | --- | ---: | ---: | ---: | --- |
-| 1 | 2x10 k3.5 black-pruned | 0.4.1 | Black | E2 | 50,467,058 | 53.4 | 192 | [cmds-5505298-10.out](logs/cmds-5505298-10.out) |
-| 2 | 2x10 k4.5 white-pruned | 0.4.1 | White |  | 19,008,766 | 53.1 | 192 | [cmds-5505298-11.out](logs/cmds-5505298-11.out) |
-| 3 | 2x11 k5.5 black-pruned | 0.4.1 | Black | F2 | 377,111,557 | 54.2 | 192 | [cmds-5505298-12.out](logs/cmds-5505298-12.out) |
-| 4 | 2x11 k6.5 white-pruned | 0.4.1 | White |  | 47,614,567 | 53.8 | 192 | [cmds-5505298-13.out](logs/cmds-5505298-13.out) |
-| 5 | 2x12 k3.5 black-pruned | 0.4.1 | Black | F2 | 1,586,925,228 | 98.5 | 192 | [cmds-5505298-14.out](logs/cmds-5505298-14.out) |
-| 6 | 2x12 k4.5 white-pruned | 0.4.1 | White |  | 1,877,700,021 | 106.5 | 192 | [cmds-5505298-15.out](logs/cmds-5505298-15.out) |
-| 7 | 3x9 k4.5 black-pruned | 0.4.1 | Black | E2 | 9,268,745,290 | 388.0 | 192 | [cmds-5505298-16.out](logs/cmds-5505298-16.out) |
-| 8 | 3x9 k5.5 white-pruned | 0.4.1 | White |  | 6,315,991,670 | 278.9 | 192 | [cmds-5505298-17.out](logs/cmds-5505298-17.out) |
-| 9 | 2x13 k5.5 black-pruned | 0.4.1 | Black | G2 | 12,870,541,430 | 481.0 | 192 | [cmds-5505298-18.out](logs/cmds-5505298-18.out) |
-| 10 | 2x13 k6.5 white-pruned | 0.4.1 | White |  | 5,607,619,932 | 252.7 | 192 | [cmds-5505298-19.out](logs/cmds-5505298-19.out) |
-| 11 | 3x3 k8.5 black-pruned | 0.4.1 | Black | B2 | 591 | 47.0 | 192 | [cmds-5505298-1.out](logs/cmds-5505298-1.out) |
-| 12 | 4x4 k1.5 black-pruned | 0.4.1 | Black | B3 | 261,259 | 44.6 | 192 | [cmds-5505298-2.out](logs/cmds-5505298-2.out) |
-| 13 | 4x4 k2.5 white-pruned | 0.4.1 | White |  | 504,348 | 44.7 | 192 | [cmds-5505298-3.out](logs/cmds-5505298-3.out) |
-| 14 | 4x5 k19.5 black-pruned | 0.4.1 | Black | C3 | 41,525,017 | 45.7 | 192 | [cmds-5505298-4.out](logs/cmds-5505298-4.out) |
-| 15 | 3x7 k20.5 black-pruned | 0.4.1 | Black | D2 | 111,530,800 | 54.6 | 192 | [cmds-5505298-5.out](logs/cmds-5505298-5.out) |
-| 16 | 5x5 k24.5 after C3 black-pruned | 0.4.1 | Black |  | 2,653,146,405 | 143.9 | 192 | [cmds-5505298-6.out](logs/cmds-5505298-6.out) |
-| 17 | 3x8 k23.5 black-pruned | 0.4.1 | Black | D2 | 1,932,328,909 | 103.5 | 192 | [cmds-5505298-7.out](logs/cmds-5505298-7.out) |
-| 18 | 4x6 k7.5 black-pruned | 0.4.1 | Black | C3 | 1,848,277,466 | 110.0 | 192 | [cmds-5505298-8.out](logs/cmds-5505298-8.out) |
-| 19 | 4x6 k8.5 white-pruned | 0.4.1 | White |  | 500,216,054 | 67.2 | 192 | [cmds-5505298-9.out](logs/cmds-5505298-9.out) |
-| 20 | 4x4 k1.5 black-pruned | 0.4.1 | Black | B3 | 86,211 | 0.2 | 1 | [cmds-5505299-10.out](logs/cmds-5505299-10.out) |
-| 21 | 5x5 k24.5 after C3 black-pruned | 0.4.1 | Black |  | 1,612,858,423 | 502.4 | 14 | [cmds-5505299-11.out](logs/cmds-5505299-11.out) |
-| 22 | 5x5 k24.5 after C3 black-pruned | 0.4.1 | Black |  | 1,429,033,922 | 1,027.0 | 6 | [cmds-5505299-12.out](logs/cmds-5505299-12.out) |
-| 23 | 5x5 k24.5 after C3 black-pruned | 0.4.1 | Black |  | 2,366,856,705 | 128.5 | 192 | [cmds-5505299-1.out](logs/cmds-5505299-1.out) |
-| 24 | 5x5 k24.5 after C3 black-pruned | 0.4.1 | Black |  | 2,223,960,060 | 128.6 | 192 | [cmds-5505299-2.out](logs/cmds-5505299-2.out) |
-| 25 | 5x5 k24.5 after C3 black-pruned | 0.4.1 | Black |  | 2,549,626,921 | 139.5 | 192 | [cmds-5505299-3.out](logs/cmds-5505299-3.out) |
-| 26 | 5x5 k24.5 after C3,B5 black-pruned | 0.4.1 | Black | B2 | 2,205,353,799 | 127.8 | 192 | [cmds-5505299-4.out](logs/cmds-5505299-4.out) |
-| 27 | 5x5 k24.5 after C3,C5 black-pruned | 0.4.1 | Black | C4 | 2,013,561,187 | 123.4 | 192 | [cmds-5505299-5.out](logs/cmds-5505299-5.out) |
-| 28 | 5x5 k24.5 after C3,B4 black-pruned | 0.4.1 | Black | D2 | 1,582,495,681 | 102.9 | 192 | [cmds-5505299-6.out](logs/cmds-5505299-6.out) |
-| 29 | 5x5 k24.5 after C3,C4 black-pruned | 0.4.1 | Black | B4 | 1,283,619,315 | 95.0 | 192 | [cmds-5505299-7.out](logs/cmds-5505299-7.out) |
-| 30 | 5x5 k24.5 after C3,A5 black-pruned | 0.4.1 | Black | D2 | 1,691,927,033 | 111.4 | 192 | [cmds-5505299-8.out](logs/cmds-5505299-8.out) |
-| 31 | 5x5 k24.5 after C3,pass black-pruned | 0.4.1 | Black | pass | 192 | 52.0 | 192 | [cmds-5505299-9.out](logs/cmds-5505299-9.out) |
-| 32 | 1x8 k2.5 unpruned | 0.4.1 | Black | B1 | 5,431 | 44.6 | 192 | [cmds-5505301-10.out](logs/cmds-5505301-10.out) |
-| 33 | 1x9 k0.5 unpruned | 0.4.1 | White |  | 11,017 | 44.7 | 192 | [cmds-5505301-11.out](logs/cmds-5505301-11.out) |
-| 34 | 1x9 k-0.5 unpruned | 0.4.1 | Black | B1 | 9,835 | 44.8 | 192 | [cmds-5505301-12.out](logs/cmds-5505301-12.out) |
-| 35 | 1x10 k1.5 unpruned | 0.4.1 | White |  | 137,376 | 44.7 | 192 | [cmds-5505301-13.out](logs/cmds-5505301-13.out) |
-| 36 | 1x10 k0.5 unpruned | 0.4.1 | Black | B1 | 14,863 | 44.8 | 192 | [cmds-5505301-14.out](logs/cmds-5505301-14.out) |
-| 37 | 1x11 k2.5 unpruned | 0.4.1 | White |  | 256,131 | 44.7 | 192 | [cmds-5505301-15.out](logs/cmds-5505301-15.out) |
-| 38 | 1x11 k1.5 unpruned | 0.4.1 | Black | F1 | 28,637 | 44.8 | 192 | [cmds-5505301-16.out](logs/cmds-5505301-16.out) |
-| 39 | 1x12 k2.5 unpruned | 0.4.1 | White |  | 7,455,463 | 44.9 | 192 | [cmds-5505301-17.out](logs/cmds-5505301-17.out) |
-| 40 | 1x12 k1.5 unpruned | 0.4.1 | Black | D1 | 1,270,532,310 | 61.7 | 192 | [cmds-5505301-18.out](logs/cmds-5505301-18.out) |
-| 41 | 1x13 k0.5 unpruned | 0.4.1 | White |  | 107,854,217 | 46.3 | 192 | [cmds-5505301-19.out](logs/cmds-5505301-19.out) |
-| 42 | 1x4 k4.5 unpruned | 0.4.1 | White |  | 0 | 45.2 | 192 | [cmds-5505301-1.out](logs/cmds-5505301-1.out) |
-| 43 | 1x13 k-0.5 unpruned | 0.4.1 | Black | B1 | 390,506 | 52.4 | 192 | [cmds-5505301-20.out](logs/cmds-5505301-20.out) |
-| 44 | 1x14 k1.5 unpruned | 0.4.1 | White |  | 663,225,388 | 53.2 | 192 | [cmds-5505301-21.out](logs/cmds-5505301-21.out) |
-| 45 | 1x14 k0.5 unpruned | 0.4.1 | Black | B1 | 3,931,725 | 44.9 | 192 | [cmds-5505301-22.out](logs/cmds-5505301-22.out) |
-| 46 | 1x15 k2.5 unpruned | 0.4.1 | White |  | 2,901,458,576 | 89.3 | 192 | [cmds-5505301-23.out](logs/cmds-5505301-23.out) |
-| 47 | 1x15 k1.5 unpruned | 0.4.1 | Black | B1 | 222,164,778 | 47.7 | 192 | [cmds-5505301-24.out](logs/cmds-5505301-24.out) |
-| 48 | 1x4 k3.5 unpruned | 0.4.1 | Black | B1 | 234 | 44.7 | 192 | [cmds-5505301-2.out](logs/cmds-5505301-2.out) |
-| 49 | 1x5 k0.5 unpruned | 0.4.1 | White |  | 553 | 44.7 | 192 | [cmds-5505301-3.out](logs/cmds-5505301-3.out) |
-| 50 | 1x5 k-0.5 unpruned | 0.4.1 | Black | B1 | 508 | 44.7 | 192 | [cmds-5505301-4.out](logs/cmds-5505301-4.out) |
-| 51 | 1x6 k1.5 unpruned | 0.4.1 | White |  | 2,178 | 44.8 | 192 | [cmds-5505301-5.out](logs/cmds-5505301-5.out) |
-| 52 | 1x6 k0.5 unpruned | 0.4.1 | Black | B1 | 523 | 44.7 | 192 | [cmds-5505301-6.out](logs/cmds-5505301-6.out) |
-| 53 | 1x7 k2.5 unpruned | 0.4.1 | White |  | 3,134 | 44.7 | 192 | [cmds-5505301-7.out](logs/cmds-5505301-7.out) |
-| 54 | 1x7 k1.5 unpruned | 0.4.1 | Black | D1 | 603 | 44.7 | 192 | [cmds-5505301-8.out](logs/cmds-5505301-8.out) |
-| 55 | 1x8 k3.5 unpruned | 0.4.1 | White |  | 9,109 | 44.6 | 192 | [cmds-5505301-9.out](logs/cmds-5505301-9.out) |
-| 56 | 3x7 k20.5 black-pruned exact-only | 0.4.1 | Black | C2 | 663,850,136,465 | 7,984.4 | 192 | [cmds-5505304-1.out](logs/cmds-5505304-1.out) |
-| 57 | 4x6 k8.5 white-pruned | 0.4.1 | White |  | 269,411,994 | 1,008.3 | 1 | [cmds-5505305-1.out](logs/cmds-5505305-1.out) |
-| 58 | 4x6 k8.5 white-pruned | 0.4.1 | White |  | 454,997,538 | 86.2 | 48 | [cmds-5505305-2.out](logs/cmds-5505305-2.out) |
-| 59 | 4x6 k8.5 white-pruned | 0.4.1 | White |  | 472,543,265 | 63.4 | 96 | [cmds-5505305-3.out](logs/cmds-5505305-3.out) |
-| 60 | 4x6 k8.5 white-pruned no-VL | 0.4.1 | White |  | 29,829,699,771 | 1,407.3 | 192 | [cmds-5505305-4.out](logs/cmds-5505305-4.out) |
-| 61 | 2x14 k3.5 black-pruned | 0.4.1 | Black | G2 | 126,409,419,470 | 4,922.2 | 192 | [cmds-5505306-1.out](logs/cmds-5505306-1.out) |
-| 62 | 2x14 k4.5 white-pruned | 0.4.1 | White |  | 145,739,188,852 | 5,514.5 | 192 | [cmds-5505307-1.out](logs/cmds-5505307-1.out) |
-| 63 | 4x7 k11.5 black-pruned | 0.4.1 | Black | D3 | 65,551,456,139 | 2,626.4 | 192 | [cmds-5505308-1.out](logs/cmds-5505308-1.out) |
-| 64 | 4x7 k12.5 unpruned | 0.4.1 | White |  | 16,357,577,425 | 636.8 | 192 | [cmds-5505309-1.out](logs/cmds-5505309-1.out) |
-| 65 | 4x7 k27.5 white-pruned one-liberty | 0.4.1 | White |  | 14,586,612,466 | 586.7 | 192 | [cmds-5505309-2.out](logs/cmds-5505309-2.out) |
-| 66 | 4x7 k23.5 after D3 white-pruned | 0.4.1 | White | C2 | 13,609,175,517 | 538.1 | 192 | [cmds-5505309-3.out](logs/cmds-5505309-3.out) |
-| 67 | 4x7 k11.5 unpruned | 0.4.1 | Black | D3 | 86,552,918,700 | 3,409.1 | 192 | [cmds-5505310-1.out](logs/cmds-5505310-1.out) |
-| 68 | 3x10 k7.5 after D2 black-pruned | 0.4.1 | Black |  | 242,879,748,556 | 9,702.9 | 192 | [cmds-5505311-1.out](logs/cmds-5505311-1.out) |
-| 69 | 3x10 k8.5 after pass white-pruned | 0.4.1 | White | pass | 192 | 52.1 | 192 | [cmds-5505312-1.out](logs/cmds-5505312-1.out) |
-| 70 | 3x10 k8.5 after D2 white-pruned | 0.4.1 | White | H2 | 13,568,444,000 | 612.3 | 192 | [cmds-5505312-2.out](logs/cmds-5505312-2.out) |
-| 71 | 3x10 k8.5 after A2 white-pruned | 0.4.1 | White | G2 | 4,499,415,396 | 256.0 | 192 | [cmds-5505312-3.out](logs/cmds-5505312-3.out) |
-| 72 | 3x10 k8.5 after B2 white-pruned | 0.4.1 | White | G2 | 3,612,692,491 | 217.1 | 192 | [cmds-5505312-4.out](logs/cmds-5505312-4.out) |
-| 73 | 3x10 k8.5 after C2 white-pruned | 0.4.1 | White | G2 | 7,508,790,843 | 370.0 | 192 | [cmds-5505312-5.out](logs/cmds-5505312-5.out) |
-| 74 | 3x10 k8.5 after E2 white-pruned | 0.4.1 | White | G2 | 13,304,641,627 | 605.0 | 192 | [cmds-5505313-1.out](logs/cmds-5505313-1.out) |
-| 75 | 3x10 k8.5 after A3 white-pruned | 0.4.1 | White | D2 | 8,416,322,525 | 428.8 | 192 | [cmds-5505313-2.out](logs/cmds-5505313-2.out) |
-| 76 | 3x10 k8.5 after B3 white-pruned | 0.4.1 | White | G2 | 7,668,455,466 | 396.2 | 192 | [cmds-5505314-1.out](logs/cmds-5505314-1.out) |
-| 77 | 3x10 k8.5 after C3 white-pruned | 0.4.1 | White | G2 | 8,352,934,409 | 422.1 | 192 | [cmds-5505314-2.out](logs/cmds-5505314-2.out) |
-| 78 | 3x10 k8.5 after D3 white-pruned | 0.4.1 | White | G2 | 12,693,679,475 | 598.0 | 192 | [cmds-5505315-1.out](logs/cmds-5505315-1.out) |
-| 79 | 3x10 k8.5 after E3 white-pruned | 0.4.1 | White | G2 | 11,158,578,939 | 538.1 | 192 | [cmds-5505315-2.out](logs/cmds-5505315-2.out) |
-| 80 | 5x6 k3.5 after C3 black-pruned | 0.4.1 | Black |  | 315,686,428,115 | 13,958.8 | 192 | [cmds-5505316-1.out](logs/cmds-5505316-1.out) |
-| 81 | 5x6 k4.5 after pass white-pruned | 0.4.1 | White | pass | 192 | 50.5 | 192 | [cmds-5505317-1.out](logs/cmds-5505317-1.out) |
-| 82 | 5x6 k4.5 after A3 white-pruned | 0.4.1 | White | D3 | 60,053,130,776 | 2,533.2 | 192 | [cmds-5505317-2.out](logs/cmds-5505317-2.out) |
-| 83 | 5x6 k4.5 after A5 white-pruned | 0.4.1 | White | B3 | 87,439,031,561 | 3,790.2 | 192 | [cmds-5505318-1.out](logs/cmds-5505318-1.out) |
-| 84 | 5x6 k4.5 after A4 white-pruned | 0.4.1 | White | E3 | 100,374,503,046 | 4,326.1 | 192 | [cmds-5505318-2.out](logs/cmds-5505318-2.out) |
-| 85 | 5x6 k4.5 after B5 white-pruned | 0.4.1 | White | C3 | 146,134,877,966 | 6,262.7 | 192 | [cmds-5505319-1.out](logs/cmds-5505319-1.out) |
-| 86 | 5x6 k4.5 after C5 white-pruned | 0.4.1 | White | C3 | 165,586,877,812 | 7,033.0 | 192 | [cmds-5505319-2.out](logs/cmds-5505319-2.out) |
-| 87 | 5x6 k4.5 after B3 white-pruned | 0.4.1 | White | C3 | 69,644,017,561 | 2,990.8 | 192 | [cmds-5505320-1.out](logs/cmds-5505320-1.out) |
-| 88 | 5x6 k4.5 after C3 white-pruned | 0.4.1 | White | D3 | 200,068,966,970 | 8,581.0 | 192 | [cmds-5505320-2.out](logs/cmds-5505320-2.out) |
-| 89 | 5x6 k4.5 after B4 white-pruned | 0.4.1 | White | D3 | 167,805,293,028 | 7,225.1 | 192 | [cmds-5505321-1.out](logs/cmds-5505321-1.out) |
-| 90 | 5x6 k4.5 after C4 white-pruned | 0.4.1 | White | C3 | 237,791,364,119 | 10,342.6 | 192 | [cmds-5505321-2.out](logs/cmds-5505321-2.out) |
-| 91 | 1x12 k1.5 black-pruned | 0.4.1 | None |  | 1,455,703,697 | 71.4 | 192 | [cmds-5505897-1.out](logs/cmds-5505897-1.out) |
-| 92 | 1x12 k1.5 white-pruned | 0.4.1 | None |  | 26,905,162 | 45.3 | 192 | [cmds-5505897-2.out](logs/cmds-5505897-2.out) |
-| 93 | 3x9 k5.5 white-pruned | 0.4.1 | White |  | 2,143,289,358 | 8,353.2 | 1 | [cmds-5506030-1.out](logs/cmds-5506030-1.out) |
-| 94 | 3x9 k5.5 white-pruned | 0.4.1 | White |  | 3,404,840,739 | 365.9 | 48 | [cmds-5506030-2.out](logs/cmds-5506030-2.out) |
-| 95 | 3x9 k5.5 white-pruned | 0.4.1 | White |  | 4,327,686,105 | 260.8 | 96 | [cmds-5506030-3.out](logs/cmds-5506030-3.out) |
-| 96 | 3x9 k5.5 white-pruned | 0.4.1 | White |  | 5,937,012,333 | 270.5 | 192 | [cmds-5506030-4.out](logs/cmds-5506030-4.out) |
-| 97 | 2x15 k5.5 black-pruned | 0.4.1 | Black | H2 | 1,223,343,499,287 | 51,498.3 | 192 | [cmds-5509695-1.out](logs/cmds-5509695-1.out) |
-| 98 | 2x15 k6.5 white-pruned | 0.4.1 | White |  | 468,474,100,191 | 20,313.9 | 192 | [cmds-5509696-1.out](logs/cmds-5509696-1.out) |
-| 99 | 1x16 k0.5 unpruned | 0.4.1 | Black | B1 | 1,046,980,429 | 73.0 | 192 | [cmds-5509697-1.out](logs/cmds-5509697-1.out) |
-| 100 | 1x16 k1.5 unpruned | 0.4.1 | White |  | 475,074,640,938 | 6,046.9 | 192 | [cmds-5509697-2.out](logs/cmds-5509697-2.out) |
-| 101 | 1x17 k-0.5 unpruned | 0.4.1 | Black | B1 | 7,802,763,888 | 150.1 | 192 | [cmds-5509899-1.out](logs/cmds-5509899-1.out) |
-| 102 | 1x17 k0.5 unpruned | 0.4.1 | White |  | 4,756,664,697,790 | 62,661.7 | 192 | [cmds-5509899-2.out](logs/cmds-5509899-2.out) |
-| 103 | 1x18 k0.5 unpruned | 0.4.1 | Black | B1 | 107,589,297,682 | 1,483.9 | 192 | [cmds-5509912-1.out](logs/cmds-5509912-1.out) |
-| 104 | 1x18 k1.5 unpruned | 0.4.1 | White |  | 7,748,137,019,614 | 101,909.5 | 192 | [cmds-5509912-2.out](logs/cmds-5509912-2.out) |
-| 105 | 3x9 k5.5 white-pruned no-VL | 0.4.1 | White |  | 220,123,898,228 | 10,959.2 | 192 | [cmds-5510210-1.out](logs/cmds-5510210-1.out) |
-| 106 | 2x10 k3.5 black-pruned | 0.4.2 | Black | E2 | 48,051,036 | 11.0 | 192 | [cmds-5533252-10.out](logs/cmds-5533252-10.out) |
-| 107 | 2x10 k4.5 white-pruned | 0.4.2 | White |  | 18,527,496 | 10.5 | 192 | [cmds-5533252-11.out](logs/cmds-5533252-11.out) |
-| 108 | 2x11 k5.5 black-pruned | 0.4.2 | Black | F2 | 396,481,124 | 19.7 | 192 | [cmds-5533252-12.out](logs/cmds-5533252-12.out) |
-| 109 | 2x11 k6.5 white-pruned | 0.4.2 | White |  | 54,140,809 | 11.5 | 192 | [cmds-5533252-13.out](logs/cmds-5533252-13.out) |
-| 110 | 2x12 k3.5 black-pruned | 0.4.2 | Black | F2 | 1,864,345,430 | 64.3 | 192 | [cmds-5533252-14.out](logs/cmds-5533252-14.out) |
-| 111 | 2x12 k4.5 white-pruned | 0.4.2 | White |  | 1,809,294,550 | 62.6 | 192 | [cmds-5533252-15.out](logs/cmds-5533252-15.out) |
-| 112 | 3x9 k4.5 black-pruned | 0.4.2 | Black | E2 | 9,672,424,128 | 357.2 | 192 | [cmds-5533252-16.out](logs/cmds-5533252-16.out) |
-| 113 | 3x9 k5.5 white-pruned | 0.4.2 | White |  | 5,186,976,079 | 200.1 | 192 | [cmds-5533252-17.out](logs/cmds-5533252-17.out) |
-| 114 | 2x13 k5.5 black-pruned | 0.4.2 | Black | G2 | 13,077,657,461 | 444.7 | 192 | [cmds-5533252-18.out](logs/cmds-5533252-18.out) |
-| 115 | 2x13 k6.5 white-pruned | 0.4.2 | White |  | 6,016,443,469 | 218.5 | 192 | [cmds-5533252-19.out](logs/cmds-5533252-19.out) |
-| 116 | 3x3 k8.5 black-pruned | 0.4.2 | Black | B2 | 1,058 | 10.2 | 192 | [cmds-5533252-1.out](logs/cmds-5533252-1.out) |
-| 117 | 4x4 k1.5 black-pruned | 0.4.2 | Black | B3 | 276,887 | 10.3 | 192 | [cmds-5533252-2.out](logs/cmds-5533252-2.out) |
-| 118 | 4x4 k2.5 white-pruned | 0.4.2 | White |  | 490,054 | 10.3 | 192 | [cmds-5533252-3.out](logs/cmds-5533252-3.out) |
-| 119 | 4x5 k19.5 black-pruned | 0.4.2 | Black | C3 | 41,792,337 | 11.1 | 192 | [cmds-5533252-4.out](logs/cmds-5533252-4.out) |
-| 120 | 3x7 k20.5 black-pruned | 0.4.2 | Black | D2 | 113,015,742 | 12.9 | 192 | [cmds-5533252-5.out](logs/cmds-5533252-5.out) |
-| 121 | 5x5 k24.5 after C3 black-pruned | 0.4.2 | Black |  | 1,963,967,814 | 76.8 | 192 | [cmds-5533252-6.out](logs/cmds-5533252-6.out) |
-| 122 | 3x8 k23.5 black-pruned | 0.4.2 | Black | D2 | 1,801,345,555 | 58.2 | 192 | [cmds-5533252-7.out](logs/cmds-5533252-7.out) |
-| 123 | 4x6 k7.5 black-pruned | 0.4.2 | Black | C3 | 1,641,229,361 | 61.0 | 192 | [cmds-5533252-8.out](logs/cmds-5533252-8.out) |
-| 124 | 4x6 k8.5 white-pruned | 0.4.2 | White |  | 522,088,976 | 25.8 | 192 | [cmds-5533252-9.out](logs/cmds-5533252-9.out) |
-| 125 | 4x4 k1.5 black-pruned | 0.4.2 | Black | B3 | 86,211 | 0.2 | 1 | [cmds-5533253-10.out](logs/cmds-5533253-10.out) |
-| 126 | 5x5 k24.5 after C3 black-pruned | 0.4.2 | Black |  | 1,544,486,242 | 441.0 | 14 | [cmds-5533253-11.out](logs/cmds-5533253-11.out) |
-| 127 | 5x5 k24.5 after C3 black-pruned | 0.4.2 | Black |  | 1,382,321,230 | 942.5 | 6 | [cmds-5533253-12.out](logs/cmds-5533253-12.out) |
-| 128 | 5x5 k24.5 after C3 black-pruned | 0.4.2 | Black |  | 2,506,889,407 | 94.9 | 192 | [cmds-5533253-1.out](logs/cmds-5533253-1.out) |
-| 129 | 5x5 k24.5 after C3 black-pruned | 0.4.2 | Black |  | 2,368,194,368 | 90.5 | 192 | [cmds-5533253-2.out](logs/cmds-5533253-2.out) |
-| 130 | 5x5 k24.5 after C3 black-pruned | 0.4.2 | Black |  | 2,530,524,137 | 97.0 | 192 | [cmds-5533253-3.out](logs/cmds-5533253-3.out) |
-| 131 | 5x5 k24.5 after C3,B5 black-pruned | 0.4.2 | Black | D4 | 2,297,313,207 | 89.2 | 192 | [cmds-5533253-4.out](logs/cmds-5533253-4.out) |
-| 132 | 5x5 k24.5 after C3,C5 black-pruned | 0.4.2 | Black | B4 | 1,961,955,517 | 78.4 | 192 | [cmds-5533253-5.out](logs/cmds-5533253-5.out) |
-| 133 | 5x5 k24.5 after C3,B4 black-pruned | 0.4.2 | Black | D2 | 1,773,952,271 | 67.2 | 192 | [cmds-5533253-6.out](logs/cmds-5533253-6.out) |
-| 134 | 5x5 k24.5 after C3,C4 black-pruned | 0.4.2 | Black | B4 | 1,292,196,076 | 53.4 | 192 | [cmds-5533253-7.out](logs/cmds-5533253-7.out) |
-| 135 | 5x5 k24.5 after C3,A5 black-pruned | 0.4.2 | Black | B4 | 1,809,682,100 | 74.4 | 192 | [cmds-5533253-8.out](logs/cmds-5533253-8.out) |
-| 136 | 5x5 k24.5 after C3,pass black-pruned | 0.4.2 | Black | pass | 192 | 10.1 | 192 | [cmds-5533253-9.out](logs/cmds-5533253-9.out) |
-| 137 | 1x8 k2.5 unpruned | 0.4.2 | Black | B1 | 8,177 | 10.2 | 192 | [cmds-5533254-10.out](logs/cmds-5533254-10.out) |
-| 138 | 1x9 k0.5 unpruned | 0.4.2 | White |  | 20,477 | 10.1 | 192 | [cmds-5533254-11.out](logs/cmds-5533254-11.out) |
-| 139 | 1x9 k-0.5 unpruned | 0.4.2 | Black | B1 | 5,134 | 10.1 | 192 | [cmds-5533254-12.out](logs/cmds-5533254-12.out) |
-| 140 | 1x10 k1.5 unpruned | 0.4.2 | White |  | 120,077 | 10.3 | 192 | [cmds-5533254-13.out](logs/cmds-5533254-13.out) |
-| 141 | 1x10 k0.5 unpruned | 0.4.2 | Black | B1 | 24,885 | 10.2 | 192 | [cmds-5533254-14.out](logs/cmds-5533254-14.out) |
-| 142 | 1x11 k2.5 unpruned | 0.4.2 | White |  | 337,294 | 10.0 | 192 | [cmds-5533254-15.out](logs/cmds-5533254-15.out) |
-| 143 | 1x11 k1.5 unpruned | 0.4.2 | Black | F1 | 35,264 | 10.2 | 192 | [cmds-5533254-16.out](logs/cmds-5533254-16.out) |
-| 144 | 1x12 k2.5 unpruned | 0.4.2 | White |  | 26,001,689 | 10.3 | 192 | [cmds-5533254-17.out](logs/cmds-5533254-17.out) |
-| 145 | 1x12 k1.5 unpruned | 0.4.2 | Black | B1 | 1,527,603,203 | 30.3 | 192 | [cmds-5533254-18.out](logs/cmds-5533254-18.out) |
-| 146 | 1x13 k0.5 unpruned | 0.4.2 | White |  | 87,940,006 | 11.3 | 192 | [cmds-5533254-19.out](logs/cmds-5533254-19.out) |
-| 147 | 1x4 k4.5 unpruned | 0.4.2 | White |  | 0 | 9.9 | 192 | [cmds-5533254-1.out](logs/cmds-5533254-1.out) |
-| 148 | 1x13 k-0.5 unpruned | 0.4.2 | Black | B1 | 409,368 | 10.1 | 192 | [cmds-5533254-20.out](logs/cmds-5533254-20.out) |
-| 149 | 1x14 k1.5 unpruned | 0.4.2 | White |  | 565,605,581 | 17.2 | 192 | [cmds-5533254-21.out](logs/cmds-5533254-21.out) |
-| 150 | 1x14 k0.5 unpruned | 0.4.2 | Black | B1 | 4,060,888 | 10.1 | 192 | [cmds-5533254-22.out](logs/cmds-5533254-22.out) |
-| 151 | 1x15 k2.5 unpruned | 0.4.2 | White |  | 4,361,149,332 | 66.1 | 192 | [cmds-5533254-23.out](logs/cmds-5533254-23.out) |
-| 152 | 1x15 k1.5 unpruned | 0.4.2 | Black | H1 | 281,614,157 | 13.5 | 192 | [cmds-5533254-24.out](logs/cmds-5533254-24.out) |
-| 153 | 1x4 k3.5 unpruned | 0.4.2 | Black | B1 | 207 | 10.1 | 192 | [cmds-5533254-2.out](logs/cmds-5533254-2.out) |
-| 154 | 1x5 k0.5 unpruned | 0.4.2 | White |  | 493 | 10.3 | 192 | [cmds-5533254-3.out](logs/cmds-5533254-3.out) |
-| 155 | 1x5 k-0.5 unpruned | 0.4.2 | Black | B1 | 421 | 10.0 | 192 | [cmds-5533254-4.out](logs/cmds-5533254-4.out) |
-| 156 | 1x6 k1.5 unpruned | 0.4.2 | White |  | 1,109 | 10.2 | 192 | [cmds-5533254-5.out](logs/cmds-5533254-5.out) |
-| 157 | 1x6 k0.5 unpruned | 0.4.2 | Black | B1 | 1,148 | 10.2 | 192 | [cmds-5533254-6.out](logs/cmds-5533254-6.out) |
-| 158 | 1x7 k2.5 unpruned | 0.4.2 | White |  | 3,334 | 10.3 | 192 | [cmds-5533254-7.out](logs/cmds-5533254-7.out) |
-| 159 | 1x7 k1.5 unpruned | 0.4.2 | Black | D1 | 461 | 10.1 | 192 | [cmds-5533254-8.out](logs/cmds-5533254-8.out) |
-| 160 | 1x8 k3.5 unpruned | 0.4.2 | White |  | 19,937 | 10.3 | 192 | [cmds-5533254-9.out](logs/cmds-5533254-9.out) |
-| 161 | 1x16 k0.5 unpruned | 0.4.2 | Black | B1 | 792,291,224 | 22.0 | 192 | [cmds-5533255-1.out](logs/cmds-5533255-1.out) |
-| 162 | 1x17 k-0.5 unpruned | 0.4.2 | Black | B1 | 7,010,305,502 | 101.5 | 192 | [cmds-5533255-2.out](logs/cmds-5533255-2.out) |
-| 163 | 3x10 k8.5 after pass white-pruned | 0.4.2 | White | pass | 192 | 11.2 | 192 | [cmds-5533256-1.out](logs/cmds-5533256-1.out) |
-| 164 | 3x10 k8.5 after D2 white-pruned | 0.4.2 | White | G2 | 9,974,090,213 | 428.8 | 192 | [cmds-5533256-2.out](logs/cmds-5533256-2.out) |
-| 165 | 3x10 k8.5 after A2 white-pruned | 0.4.2 | White | G2 | 4,284,676,383 | 198.8 | 192 | [cmds-5533256-3.out](logs/cmds-5533256-3.out) |
-| 166 | 3x10 k8.5 after B2 white-pruned | 0.4.2 | White | H2 | 3,147,637,532 | 149.6 | 192 | [cmds-5533256-4.out](logs/cmds-5533256-4.out) |
-| 167 | 3x10 k8.5 after C2 white-pruned | 0.4.2 | White | G2 | 5,308,601,580 | 240.0 | 192 | [cmds-5533256-5.out](logs/cmds-5533256-5.out) |
-| 168 | 3x10 k8.5 after E2 white-pruned | 0.4.2 | White | G2 | 17,575,915,949 | 727.4 | 192 | [cmds-5533257-1.out](logs/cmds-5533257-1.out) |
-| 169 | 3x10 k8.5 after A3 white-pruned | 0.4.2 | White | D2 | 9,409,844,620 | 423.2 | 192 | [cmds-5533257-2.out](logs/cmds-5533257-2.out) |
-| 170 | 3x10 k8.5 after B3 white-pruned | 0.4.2 | White | H2 | 10,426,162,792 | 456.7 | 192 | [cmds-5533258-1.out](logs/cmds-5533258-1.out) |
-| 171 | 3x10 k8.5 after C3 white-pruned | 0.4.2 | White | G2 | 15,338,744,071 | 653.1 | 192 | [cmds-5533258-2.out](logs/cmds-5533258-2.out) |
-| 172 | 3x10 k8.5 after D3 white-pruned | 0.4.2 | White | H2 | 10,571,312,909 | 459.2 | 192 | [cmds-5533259-1.out](logs/cmds-5533259-1.out) |
-| 173 | 3x10 k8.5 after E3 white-pruned | 0.4.2 | White | G2 | 10,856,814,640 | 476.4 | 192 | [cmds-5533259-2.out](logs/cmds-5533259-2.out) |
-| 174 | 2x9 k17.5 black-pruned | 0.4.2 | Black | E2 | 13,131,810 | 2.7 | 16 | [cmds-5534430-10.out](logs/cmds-5534430-10.out) |
-| 175 | 3x4 k3.5 black-pruned | 0.4.2 | Black | B2 | 8,253 | 0.0 | 16 | [cmds-5534430-11.out](logs/cmds-5534430-11.out) |
-| 176 | 3x4 k4.5 white-pruned | 0.4.2 | White |  | 22,036 | 0.0 | 16 | [cmds-5534430-12.out](logs/cmds-5534430-12.out) |
-| 177 | 3x5 k14.5 black-pruned | 0.4.2 | Black | C2 | 107,056 | 0.0 | 16 | [cmds-5534430-13.out](logs/cmds-5534430-13.out) |
-| 178 | 3x6 k17.5 black-pruned | 0.4.2 | Black | C2 | 2,777,458 | 0.5 | 16 | [cmds-5534430-14.out](logs/cmds-5534430-14.out) |
-| 179 | 2x2 k0.5 black-pruned | 0.4.2 | Black | A2 | 204 | 0.0 | 16 | [cmds-5534430-1.out](logs/cmds-5534430-1.out) |
-| 180 | 2x2 k1.5 white-pruned | 0.4.2 | White |  | 126 | 0.0 | 16 | [cmds-5534430-2.out](logs/cmds-5534430-2.out) |
-| 181 | 2x3 k-0.5 black-pruned | 0.4.2 | Black | pass | 1,169 | 0.0 | 16 | [cmds-5534430-3.out](logs/cmds-5534430-3.out) |
-| 182 | 2x3 k0.5 white-pruned | 0.4.2 | White |  | 1,303 | 0.0 | 16 | [cmds-5534430-4.out](logs/cmds-5534430-4.out) |
-| 183 | 2x4 k7.5 black-pruned | 0.4.2 | Black | B2 | 773 | 0.0 | 16 | [cmds-5534430-5.out](logs/cmds-5534430-5.out) |
-| 184 | 2x5 k9.5 black-pruned | 0.4.2 | Black | C2 | 2,396 | 0.0 | 16 | [cmds-5534430-6.out](logs/cmds-5534430-6.out) |
-| 185 | 2x6 k11.5 black-pruned | 0.4.2 | Black | C2 | 21,274 | 0.0 | 16 | [cmds-5534430-7.out](logs/cmds-5534430-7.out) |
-| 186 | 2x7 k13.5 black-pruned | 0.4.2 | Black | D2 | 172,909 | 0.1 | 16 | [cmds-5534430-8.out](logs/cmds-5534430-8.out) |
-| 187 | 2x8 k15.5 black-pruned | 0.4.2 | Black | D2 | 2,017,119 | 0.4 | 16 | [cmds-5534430-9.out](logs/cmds-5534430-9.out) |
-| 188 | 3x11 k8.5 black-pruned | 0.5.1 | Black | E2 | 3,383,103,832,592 | 176,874.6 | 192 | [cmds-5558083-1.out](logs/cmds-5558083-1.out) |
-| 189 | 2x16 k3.5 black-pruned | 0.5.1 | Black | H2 | 3,600,062,470,267 | 163,241.7 | 192 | [cmds-5558608-1.out](logs/cmds-5558608-1.out) |
-| 190 | 2x16 k4.5 white-pruned | 0.5.1 | White |  | 7,196,664,722,114 | 320,533.9 | 192 | [cmds-5558609-1.out](logs/cmds-5558609-1.out) |
-| 191 | 4x8 k6.5 unpruned | 0.5.1 | White |  | 449,854,332,805 | 22,090.5 | 192 | [cmds-5558642-1.out](logs/cmds-5558642-1.out) |
-| 192 | 4x8 k5.5 black-pruned | 0.5.1 | Black | D3 | 631,614,203,104 | 31,056.4 | 192 | [cmds-5558643-1.out](logs/cmds-5558643-1.out) |
-| 193 | 3x11 k9.5 white-pruned | 0.5.3 | White |  | 85,141,532,903 | 4,747.4 | 192 | [cmds-5609898-1.out](logs/cmds-5609898-1.out) |
-| 194 | 1x19 k1.5 unpruned | 0.5.3 | Black | B1 | 16,069,577,287,561 | 195,055.8 | 192 | [cmds-5631175-1.out](logs/cmds-5631175-1.out) |
-| 195 | 1x19 k2.5 unpruned | 0.5.5 | White |  | 2,948,076,857,150 | 165,844.4 | 128 | [l19e-5631147.out](logs/l19e-5631147.out) |
-| 196 | 5x7 k9.5 white-pruned | 0.5.5 | White |  | 3,531,708,583,310 | 191,775.7 | 192 | [cmds-5618339-1.out](logs/cmds-5618339-1.out) |
+| 1 | 2x10 k3.5 black-pruned | 0.4.1 | Black | E2 | 50,467,058 | 53.4 | 192 | [k3.5-black-pruned-v0.4.1.out](2x10/k3.5-black-pruned-v0.4.1.out) |
+| 2 | 2x10 k4.5 white-pruned | 0.4.1 | White |  | 19,008,766 | 53.1 | 192 | [k4.5-white-pruned-v0.4.1.out](2x10/k4.5-white-pruned-v0.4.1.out) |
+| 3 | 2x11 k5.5 black-pruned | 0.4.1 | Black | F2 | 377,111,557 | 54.2 | 192 | [k5.5-black-pruned-v0.4.1.out](2x11/k5.5-black-pruned-v0.4.1.out) |
+| 4 | 2x11 k6.5 white-pruned | 0.4.1 | White |  | 47,614,567 | 53.8 | 192 | [k6.5-white-pruned-v0.4.1.out](2x11/k6.5-white-pruned-v0.4.1.out) |
+| 5 | 2x12 k3.5 black-pruned | 0.4.1 | Black | F2 | 1,586,925,228 | 98.5 | 192 | [k3.5-black-pruned-v0.4.1.out](2x12/k3.5-black-pruned-v0.4.1.out) |
+| 6 | 2x12 k4.5 white-pruned | 0.4.1 | White |  | 1,877,700,021 | 106.5 | 192 | [k4.5-white-pruned-v0.4.1.out](2x12/k4.5-white-pruned-v0.4.1.out) |
+| 7 | 3x9 k4.5 black-pruned | 0.4.1 | Black | E2 | 9,268,745,290 | 388.0 | 192 | [k4.5-black-pruned-v0.4.1.out](3x9/k4.5-black-pruned-v0.4.1.out) |
+| 8 | 3x9 k5.5 white-pruned | 0.4.1 | White |  | 6,315,991,670 | 278.9 | 192 | [k5.5-white-pruned-v0.4.1-192t-1.out](3x9/k5.5-white-pruned-v0.4.1-192t-1.out) |
+| 9 | 2x13 k5.5 black-pruned | 0.4.1 | Black | G2 | 12,870,541,430 | 481.0 | 192 | [k5.5-black-pruned-v0.4.1.out](2x13/k5.5-black-pruned-v0.4.1.out) |
+| 10 | 2x13 k6.5 white-pruned | 0.4.1 | White |  | 5,607,619,932 | 252.7 | 192 | [k6.5-white-pruned-v0.4.1.out](2x13/k6.5-white-pruned-v0.4.1.out) |
+| 11 | 3x3 k8.5 black-pruned | 0.4.1 | Black | B2 | 591 | 47.0 | 192 | [k8.5-black-pruned-v0.4.1.out](3x3/k8.5-black-pruned-v0.4.1.out) |
+| 12 | 4x4 k1.5 black-pruned | 0.4.1 | Black | B3 | 261,259 | 44.6 | 192 | [k1.5-black-pruned-v0.4.1-192t.out](4x4/k1.5-black-pruned-v0.4.1-192t.out) |
+| 13 | 4x4 k2.5 white-pruned | 0.4.1 | White |  | 504,348 | 44.7 | 192 | [k2.5-white-pruned-v0.4.1.out](4x4/k2.5-white-pruned-v0.4.1.out) |
+| 14 | 4x5 k19.5 black-pruned | 0.4.1 | Black | C3 | 41,525,017 | 45.7 | 192 | [k19.5-black-pruned-v0.4.1.out](4x5/k19.5-black-pruned-v0.4.1.out) |
+| 15 | 3x7 k20.5 black-pruned | 0.4.1 | Black | D2 | 111,530,800 | 54.6 | 192 | [k20.5-black-pruned-v0.4.1.out](3x7/k20.5-black-pruned-v0.4.1.out) |
+| 16 | 5x5 k24.5 after C3 black-pruned | 0.4.1 | Black |  | 2,653,146,405 | 143.9 | 192 | [k24.5-after-C3-black-pruned-v0.4.1-192t-1.out](5x5/k24.5-after-C3-black-pruned-v0.4.1-192t-1.out) |
+| 17 | 3x8 k23.5 black-pruned | 0.4.1 | Black | D2 | 1,932,328,909 | 103.5 | 192 | [k23.5-black-pruned-v0.4.1.out](3x8/k23.5-black-pruned-v0.4.1.out) |
+| 18 | 4x6 k7.5 black-pruned | 0.4.1 | Black | C3 | 1,848,277,466 | 110.0 | 192 | [k7.5-black-pruned-v0.4.1.out](4x6/k7.5-black-pruned-v0.4.1.out) |
+| 19 | 4x6 k8.5 white-pruned | 0.4.1 | White |  | 500,216,054 | 67.2 | 192 | [k8.5-white-pruned-v0.4.1-192t.out](4x6/k8.5-white-pruned-v0.4.1-192t.out) |
+| 20 | 4x4 k1.5 black-pruned | 0.4.1 | Black | B3 | 86,211 | 0.2 | 1 | [k1.5-black-pruned-v0.4.1-1t.out](4x4/k1.5-black-pruned-v0.4.1-1t.out) |
+| 21 | 5x5 k24.5 after C3 black-pruned | 0.4.1 | Black |  | 1,612,858,423 | 502.4 | 14 | [k24.5-after-C3-black-pruned-v0.4.1-14t.out](5x5/k24.5-after-C3-black-pruned-v0.4.1-14t.out) |
+| 22 | 5x5 k24.5 after C3 black-pruned | 0.4.1 | Black |  | 1,429,033,922 | 1,027.0 | 6 | [k24.5-after-C3-black-pruned-v0.4.1-6t.out](5x5/k24.5-after-C3-black-pruned-v0.4.1-6t.out) |
+| 23 | 5x5 k24.5 after C3 black-pruned | 0.4.1 | Black |  | 2,366,856,705 | 128.5 | 192 | [k24.5-after-C3-black-pruned-v0.4.1-192t-2.out](5x5/k24.5-after-C3-black-pruned-v0.4.1-192t-2.out) |
+| 24 | 5x5 k24.5 after C3 black-pruned | 0.4.1 | Black |  | 2,223,960,060 | 128.6 | 192 | [k24.5-after-C3-black-pruned-v0.4.1-192t-3.out](5x5/k24.5-after-C3-black-pruned-v0.4.1-192t-3.out) |
+| 25 | 5x5 k24.5 after C3 black-pruned | 0.4.1 | Black |  | 2,549,626,921 | 139.5 | 192 | [k24.5-after-C3-black-pruned-v0.4.1-192t-4.out](5x5/k24.5-after-C3-black-pruned-v0.4.1-192t-4.out) |
+| 26 | 5x5 k24.5 after C3,B5 black-pruned | 0.4.1 | Black | B2 | 2,205,353,799 | 127.8 | 192 | [k24.5-after-C3-B5-black-pruned-v0.4.1.out](5x5/k24.5-after-C3-B5-black-pruned-v0.4.1.out) |
+| 27 | 5x5 k24.5 after C3,C5 black-pruned | 0.4.1 | Black | C4 | 2,013,561,187 | 123.4 | 192 | [k24.5-after-C3-C5-black-pruned-v0.4.1.out](5x5/k24.5-after-C3-C5-black-pruned-v0.4.1.out) |
+| 28 | 5x5 k24.5 after C3,B4 black-pruned | 0.4.1 | Black | D2 | 1,582,495,681 | 102.9 | 192 | [k24.5-after-C3-B4-black-pruned-v0.4.1.out](5x5/k24.5-after-C3-B4-black-pruned-v0.4.1.out) |
+| 29 | 5x5 k24.5 after C3,C4 black-pruned | 0.4.1 | Black | B4 | 1,283,619,315 | 95.0 | 192 | [k24.5-after-C3-C4-black-pruned-v0.4.1.out](5x5/k24.5-after-C3-C4-black-pruned-v0.4.1.out) |
+| 30 | 5x5 k24.5 after C3,A5 black-pruned | 0.4.1 | Black | D2 | 1,691,927,033 | 111.4 | 192 | [k24.5-after-C3-A5-black-pruned-v0.4.1.out](5x5/k24.5-after-C3-A5-black-pruned-v0.4.1.out) |
+| 31 | 5x5 k24.5 after C3,pass black-pruned | 0.4.1 | Black | pass | 192 | 52.0 | 192 | [k24.5-after-C3-pass-black-pruned-v0.4.1.out](5x5/k24.5-after-C3-pass-black-pruned-v0.4.1.out) |
+| 32 | 1x8 k2.5 unpruned | 0.4.1 | Black | B1 | 5,431 | 44.6 | 192 | [k2.5-unpruned-v0.4.1.out](1x8/k2.5-unpruned-v0.4.1.out) |
+| 33 | 1x9 k0.5 unpruned | 0.4.1 | White |  | 11,017 | 44.7 | 192 | [k0.5-unpruned-v0.4.1.out](1x9/k0.5-unpruned-v0.4.1.out) |
+| 34 | 1x9 k-0.5 unpruned | 0.4.1 | Black | B1 | 9,835 | 44.8 | 192 | [k-0.5-unpruned-v0.4.1.out](1x9/k-0.5-unpruned-v0.4.1.out) |
+| 35 | 1x10 k1.5 unpruned | 0.4.1 | White |  | 137,376 | 44.7 | 192 | [k1.5-unpruned-v0.4.1.out](1x10/k1.5-unpruned-v0.4.1.out) |
+| 36 | 1x10 k0.5 unpruned | 0.4.1 | Black | B1 | 14,863 | 44.8 | 192 | [k0.5-unpruned-v0.4.1.out](1x10/k0.5-unpruned-v0.4.1.out) |
+| 37 | 1x11 k2.5 unpruned | 0.4.1 | White |  | 256,131 | 44.7 | 192 | [k2.5-unpruned-v0.4.1.out](1x11/k2.5-unpruned-v0.4.1.out) |
+| 38 | 1x11 k1.5 unpruned | 0.4.1 | Black | F1 | 28,637 | 44.8 | 192 | [k1.5-unpruned-v0.4.1.out](1x11/k1.5-unpruned-v0.4.1.out) |
+| 39 | 1x12 k2.5 unpruned | 0.4.1 | White |  | 7,455,463 | 44.9 | 192 | [k2.5-unpruned-v0.4.1.out](1x12/k2.5-unpruned-v0.4.1.out) |
+| 40 | 1x12 k1.5 unpruned | 0.4.1 | Black | D1 | 1,270,532,310 | 61.7 | 192 | [k1.5-unpruned-v0.4.1.out](1x12/k1.5-unpruned-v0.4.1.out) |
+| 41 | 1x13 k0.5 unpruned | 0.4.1 | White |  | 107,854,217 | 46.3 | 192 | [k0.5-unpruned-v0.4.1.out](1x13/k0.5-unpruned-v0.4.1.out) |
+| 42 | 1x4 k4.5 unpruned | 0.4.1 | White |  | 0 | 45.2 | 192 | [k4.5-unpruned-v0.4.1.out](1x4/k4.5-unpruned-v0.4.1.out) |
+| 43 | 1x13 k-0.5 unpruned | 0.4.1 | Black | B1 | 390,506 | 52.4 | 192 | [k-0.5-unpruned-v0.4.1.out](1x13/k-0.5-unpruned-v0.4.1.out) |
+| 44 | 1x14 k1.5 unpruned | 0.4.1 | White |  | 663,225,388 | 53.2 | 192 | [k1.5-unpruned-v0.4.1.out](1x14/k1.5-unpruned-v0.4.1.out) |
+| 45 | 1x14 k0.5 unpruned | 0.4.1 | Black | B1 | 3,931,725 | 44.9 | 192 | [k0.5-unpruned-v0.4.1.out](1x14/k0.5-unpruned-v0.4.1.out) |
+| 46 | 1x15 k2.5 unpruned | 0.4.1 | White |  | 2,901,458,576 | 89.3 | 192 | [k2.5-unpruned-v0.4.1.out](1x15/k2.5-unpruned-v0.4.1.out) |
+| 47 | 1x15 k1.5 unpruned | 0.4.1 | Black | B1 | 222,164,778 | 47.7 | 192 | [k1.5-unpruned-v0.4.1.out](1x15/k1.5-unpruned-v0.4.1.out) |
+| 48 | 1x4 k3.5 unpruned | 0.4.1 | Black | B1 | 234 | 44.7 | 192 | [k3.5-unpruned-v0.4.1.out](1x4/k3.5-unpruned-v0.4.1.out) |
+| 49 | 1x5 k0.5 unpruned | 0.4.1 | White |  | 553 | 44.7 | 192 | [k0.5-unpruned-v0.4.1.out](1x5/k0.5-unpruned-v0.4.1.out) |
+| 50 | 1x5 k-0.5 unpruned | 0.4.1 | Black | B1 | 508 | 44.7 | 192 | [k-0.5-unpruned-v0.4.1.out](1x5/k-0.5-unpruned-v0.4.1.out) |
+| 51 | 1x6 k1.5 unpruned | 0.4.1 | White |  | 2,178 | 44.8 | 192 | [k1.5-unpruned-v0.4.1.out](1x6/k1.5-unpruned-v0.4.1.out) |
+| 52 | 1x6 k0.5 unpruned | 0.4.1 | Black | B1 | 523 | 44.7 | 192 | [k0.5-unpruned-v0.4.1.out](1x6/k0.5-unpruned-v0.4.1.out) |
+| 53 | 1x7 k2.5 unpruned | 0.4.1 | White |  | 3,134 | 44.7 | 192 | [k2.5-unpruned-v0.4.1.out](1x7/k2.5-unpruned-v0.4.1.out) |
+| 54 | 1x7 k1.5 unpruned | 0.4.1 | Black | D1 | 603 | 44.7 | 192 | [k1.5-unpruned-v0.4.1.out](1x7/k1.5-unpruned-v0.4.1.out) |
+| 55 | 1x8 k3.5 unpruned | 0.4.1 | White |  | 9,109 | 44.6 | 192 | [k3.5-unpruned-v0.4.1.out](1x8/k3.5-unpruned-v0.4.1.out) |
+| 56 | 3x7 k20.5 black-pruned exact-only | 0.4.1 | Black | C2 | 663,850,136,465 | 7,984.4 | 192 | [k20.5-black-pruned-exact-only-v0.4.1.out](3x7/k20.5-black-pruned-exact-only-v0.4.1.out) |
+| 57 | 4x6 k8.5 white-pruned | 0.4.1 | White |  | 269,411,994 | 1,008.3 | 1 | [k8.5-white-pruned-v0.4.1-1t.out](4x6/k8.5-white-pruned-v0.4.1-1t.out) |
+| 58 | 4x6 k8.5 white-pruned | 0.4.1 | White |  | 454,997,538 | 86.2 | 48 | [k8.5-white-pruned-v0.4.1-48t.out](4x6/k8.5-white-pruned-v0.4.1-48t.out) |
+| 59 | 4x6 k8.5 white-pruned | 0.4.1 | White |  | 472,543,265 | 63.4 | 96 | [k8.5-white-pruned-v0.4.1-96t.out](4x6/k8.5-white-pruned-v0.4.1-96t.out) |
+| 60 | 4x6 k8.5 white-pruned no-VL | 0.4.1 | White |  | 29,829,699,771 | 1,407.3 | 192 | [k8.5-white-pruned-no-VL-v0.4.1.out](4x6/k8.5-white-pruned-no-VL-v0.4.1.out) |
+| 61 | 2x14 k3.5 black-pruned | 0.4.1 | Black | G2 | 126,409,419,470 | 4,922.2 | 192 | [k3.5-black-pruned-v0.4.1.out](2x14/k3.5-black-pruned-v0.4.1.out) |
+| 62 | 2x14 k4.5 white-pruned | 0.4.1 | White |  | 145,739,188,852 | 5,514.5 | 192 | [k4.5-white-pruned-v0.4.1.out](2x14/k4.5-white-pruned-v0.4.1.out) |
+| 63 | 4x7 k11.5 black-pruned | 0.4.1 | Black | D3 | 65,551,456,139 | 2,626.4 | 192 | [k11.5-black-pruned-v0.4.1.out](4x7/k11.5-black-pruned-v0.4.1.out) |
+| 64 | 4x7 k12.5 unpruned | 0.4.1 | White |  | 16,357,577,425 | 636.8 | 192 | [k12.5-unpruned-v0.4.1.out](4x7/k12.5-unpruned-v0.4.1.out) |
+| 65 | 4x7 k27.5 white-pruned one-liberty | 0.4.1 | White |  | 14,586,612,466 | 586.7 | 192 | [k27.5-white-pruned-one-liberty-v0.4.1.out](4x7/k27.5-white-pruned-one-liberty-v0.4.1.out) |
+| 66 | 4x7 k23.5 after D3 white-pruned | 0.4.1 | White | C2 | 13,609,175,517 | 538.1 | 192 | [k23.5-after-D3-white-pruned-v0.4.1.out](4x7/k23.5-after-D3-white-pruned-v0.4.1.out) |
+| 67 | 4x7 k11.5 unpruned | 0.4.1 | Black | D3 | 86,552,918,700 | 3,409.1 | 192 | [k11.5-unpruned-v0.4.1.out](4x7/k11.5-unpruned-v0.4.1.out) |
+| 68 | 3x10 k7.5 after D2 black-pruned | 0.4.1 | Black |  | 242,879,748,556 | 9,702.9 | 192 | [k7.5-after-D2-black-pruned-v0.4.1.out](3x10/k7.5-after-D2-black-pruned-v0.4.1.out) |
+| 69 | 3x10 k8.5 after pass white-pruned | 0.4.1 | White | pass | 192 | 52.1 | 192 | [k8.5-after-pass-white-pruned-v0.4.1.out](3x10/k8.5-after-pass-white-pruned-v0.4.1.out) |
+| 70 | 3x10 k8.5 after D2 white-pruned | 0.4.1 | White | H2 | 13,568,444,000 | 612.3 | 192 | [k8.5-after-D2-white-pruned-v0.4.1.out](3x10/k8.5-after-D2-white-pruned-v0.4.1.out) |
+| 71 | 3x10 k8.5 after A2 white-pruned | 0.4.1 | White | G2 | 4,499,415,396 | 256.0 | 192 | [k8.5-after-A2-white-pruned-v0.4.1.out](3x10/k8.5-after-A2-white-pruned-v0.4.1.out) |
+| 72 | 3x10 k8.5 after B2 white-pruned | 0.4.1 | White | G2 | 3,612,692,491 | 217.1 | 192 | [k8.5-after-B2-white-pruned-v0.4.1.out](3x10/k8.5-after-B2-white-pruned-v0.4.1.out) |
+| 73 | 3x10 k8.5 after C2 white-pruned | 0.4.1 | White | G2 | 7,508,790,843 | 370.0 | 192 | [k8.5-after-C2-white-pruned-v0.4.1.out](3x10/k8.5-after-C2-white-pruned-v0.4.1.out) |
+| 74 | 3x10 k8.5 after E2 white-pruned | 0.4.1 | White | G2 | 13,304,641,627 | 605.0 | 192 | [k8.5-after-E2-white-pruned-v0.4.1.out](3x10/k8.5-after-E2-white-pruned-v0.4.1.out) |
+| 75 | 3x10 k8.5 after A3 white-pruned | 0.4.1 | White | D2 | 8,416,322,525 | 428.8 | 192 | [k8.5-after-A3-white-pruned-v0.4.1.out](3x10/k8.5-after-A3-white-pruned-v0.4.1.out) |
+| 76 | 3x10 k8.5 after B3 white-pruned | 0.4.1 | White | G2 | 7,668,455,466 | 396.2 | 192 | [k8.5-after-B3-white-pruned-v0.4.1.out](3x10/k8.5-after-B3-white-pruned-v0.4.1.out) |
+| 77 | 3x10 k8.5 after C3 white-pruned | 0.4.1 | White | G2 | 8,352,934,409 | 422.1 | 192 | [k8.5-after-C3-white-pruned-v0.4.1.out](3x10/k8.5-after-C3-white-pruned-v0.4.1.out) |
+| 78 | 3x10 k8.5 after D3 white-pruned | 0.4.1 | White | G2 | 12,693,679,475 | 598.0 | 192 | [k8.5-after-D3-white-pruned-v0.4.1.out](3x10/k8.5-after-D3-white-pruned-v0.4.1.out) |
+| 79 | 3x10 k8.5 after E3 white-pruned | 0.4.1 | White | G2 | 11,158,578,939 | 538.1 | 192 | [k8.5-after-E3-white-pruned-v0.4.1.out](3x10/k8.5-after-E3-white-pruned-v0.4.1.out) |
+| 80 | 5x6 k3.5 after C3 black-pruned | 0.4.1 | Black |  | 315,686,428,115 | 13,958.8 | 192 | [k3.5-after-C3-black-pruned-v0.4.1.out](5x6/k3.5-after-C3-black-pruned-v0.4.1.out) |
+| 81 | 5x6 k4.5 after pass white-pruned | 0.4.1 | White | pass | 192 | 50.5 | 192 | [k4.5-after-pass-white-pruned-v0.4.1.out](5x6/k4.5-after-pass-white-pruned-v0.4.1.out) |
+| 82 | 5x6 k4.5 after A3 white-pruned | 0.4.1 | White | D3 | 60,053,130,776 | 2,533.2 | 192 | [k4.5-after-A3-white-pruned-v0.4.1.out](5x6/k4.5-after-A3-white-pruned-v0.4.1.out) |
+| 83 | 5x6 k4.5 after A5 white-pruned | 0.4.1 | White | B3 | 87,439,031,561 | 3,790.2 | 192 | [k4.5-after-A5-white-pruned-v0.4.1.out](5x6/k4.5-after-A5-white-pruned-v0.4.1.out) |
+| 84 | 5x6 k4.5 after A4 white-pruned | 0.4.1 | White | E3 | 100,374,503,046 | 4,326.1 | 192 | [k4.5-after-A4-white-pruned-v0.4.1.out](5x6/k4.5-after-A4-white-pruned-v0.4.1.out) |
+| 85 | 5x6 k4.5 after B5 white-pruned | 0.4.1 | White | C3 | 146,134,877,966 | 6,262.7 | 192 | [k4.5-after-B5-white-pruned-v0.4.1.out](5x6/k4.5-after-B5-white-pruned-v0.4.1.out) |
+| 86 | 5x6 k4.5 after C5 white-pruned | 0.4.1 | White | C3 | 165,586,877,812 | 7,033.0 | 192 | [k4.5-after-C5-white-pruned-v0.4.1.out](5x6/k4.5-after-C5-white-pruned-v0.4.1.out) |
+| 87 | 5x6 k4.5 after B3 white-pruned | 0.4.1 | White | C3 | 69,644,017,561 | 2,990.8 | 192 | [k4.5-after-B3-white-pruned-v0.4.1.out](5x6/k4.5-after-B3-white-pruned-v0.4.1.out) |
+| 88 | 5x6 k4.5 after C3 white-pruned | 0.4.1 | White | D3 | 200,068,966,970 | 8,581.0 | 192 | [k4.5-after-C3-white-pruned-v0.4.1.out](5x6/k4.5-after-C3-white-pruned-v0.4.1.out) |
+| 89 | 5x6 k4.5 after B4 white-pruned | 0.4.1 | White | D3 | 167,805,293,028 | 7,225.1 | 192 | [k4.5-after-B4-white-pruned-v0.4.1.out](5x6/k4.5-after-B4-white-pruned-v0.4.1.out) |
+| 90 | 5x6 k4.5 after C4 white-pruned | 0.4.1 | White | C3 | 237,791,364,119 | 10,342.6 | 192 | [k4.5-after-C4-white-pruned-v0.4.1.out](5x6/k4.5-after-C4-white-pruned-v0.4.1.out) |
+| 91 | 1x12 k1.5 black-pruned | 0.4.1 | None |  | 1,455,703,697 | 71.4 | 192 | [k1.5-black-pruned-v0.4.1.out](1x12/k1.5-black-pruned-v0.4.1.out) |
+| 92 | 1x12 k1.5 white-pruned | 0.4.1 | None |  | 26,905,162 | 45.3 | 192 | [k1.5-white-pruned-v0.4.1.out](1x12/k1.5-white-pruned-v0.4.1.out) |
+| 93 | 3x9 k5.5 white-pruned | 0.4.1 | White |  | 2,143,289,358 | 8,353.2 | 1 | [k5.5-white-pruned-v0.4.1-1t.out](3x9/k5.5-white-pruned-v0.4.1-1t.out) |
+| 94 | 3x9 k5.5 white-pruned | 0.4.1 | White |  | 3,404,840,739 | 365.9 | 48 | [k5.5-white-pruned-v0.4.1-48t.out](3x9/k5.5-white-pruned-v0.4.1-48t.out) |
+| 95 | 3x9 k5.5 white-pruned | 0.4.1 | White |  | 4,327,686,105 | 260.8 | 96 | [k5.5-white-pruned-v0.4.1-96t.out](3x9/k5.5-white-pruned-v0.4.1-96t.out) |
+| 96 | 3x9 k5.5 white-pruned | 0.4.1 | White |  | 5,937,012,333 | 270.5 | 192 | [k5.5-white-pruned-v0.4.1-192t-2.out](3x9/k5.5-white-pruned-v0.4.1-192t-2.out) |
+| 97 | 2x15 k5.5 black-pruned | 0.4.1 | Black | H2 | 1,223,343,499,287 | 51,498.3 | 192 | [k5.5-black-pruned-v0.4.1.out](2x15/k5.5-black-pruned-v0.4.1.out) |
+| 98 | 2x15 k6.5 white-pruned | 0.4.1 | White |  | 468,474,100,191 | 20,313.9 | 192 | [k6.5-white-pruned-v0.4.1.out](2x15/k6.5-white-pruned-v0.4.1.out) |
+| 99 | 1x16 k0.5 unpruned | 0.4.1 | Black | B1 | 1,046,980,429 | 73.0 | 192 | [k0.5-unpruned-v0.4.1.out](1x16/k0.5-unpruned-v0.4.1.out) |
+| 100 | 1x16 k1.5 unpruned | 0.4.1 | White |  | 475,074,640,938 | 6,046.9 | 192 | [k1.5-unpruned-v0.4.1.out](1x16/k1.5-unpruned-v0.4.1.out) |
+| 101 | 1x17 k-0.5 unpruned | 0.4.1 | Black | B1 | 7,802,763,888 | 150.1 | 192 | [k-0.5-unpruned-v0.4.1.out](1x17/k-0.5-unpruned-v0.4.1.out) |
+| 102 | 1x17 k0.5 unpruned | 0.4.1 | White |  | 4,756,664,697,790 | 62,661.7 | 192 | [k0.5-unpruned-v0.4.1.out](1x17/k0.5-unpruned-v0.4.1.out) |
+| 103 | 1x18 k0.5 unpruned | 0.4.1 | Black | B1 | 107,589,297,682 | 1,483.9 | 192 | [k0.5-unpruned-v0.4.1.out](1x18/k0.5-unpruned-v0.4.1.out) |
+| 104 | 1x18 k1.5 unpruned | 0.4.1 | White |  | 7,748,137,019,614 | 101,909.5 | 192 | [k1.5-unpruned-v0.4.1.out](1x18/k1.5-unpruned-v0.4.1.out) |
+| 105 | 3x9 k5.5 white-pruned no-VL | 0.4.1 | White |  | 220,123,898,228 | 10,959.2 | 192 | [k5.5-white-pruned-no-VL-v0.4.1.out](3x9/k5.5-white-pruned-no-VL-v0.4.1.out) |
+| 106 | 2x10 k3.5 black-pruned | 0.4.2 | Black | E2 | 48,051,036 | 11.0 | 192 | [k3.5-black-pruned-v0.4.2.out](2x10/k3.5-black-pruned-v0.4.2.out) |
+| 107 | 2x10 k4.5 white-pruned | 0.4.2 | White |  | 18,527,496 | 10.5 | 192 | [k4.5-white-pruned-v0.4.2.out](2x10/k4.5-white-pruned-v0.4.2.out) |
+| 108 | 2x11 k5.5 black-pruned | 0.4.2 | Black | F2 | 396,481,124 | 19.7 | 192 | [k5.5-black-pruned-v0.4.2.out](2x11/k5.5-black-pruned-v0.4.2.out) |
+| 109 | 2x11 k6.5 white-pruned | 0.4.2 | White |  | 54,140,809 | 11.5 | 192 | [k6.5-white-pruned-v0.4.2.out](2x11/k6.5-white-pruned-v0.4.2.out) |
+| 110 | 2x12 k3.5 black-pruned | 0.4.2 | Black | F2 | 1,864,345,430 | 64.3 | 192 | [k3.5-black-pruned-v0.4.2.out](2x12/k3.5-black-pruned-v0.4.2.out) |
+| 111 | 2x12 k4.5 white-pruned | 0.4.2 | White |  | 1,809,294,550 | 62.6 | 192 | [k4.5-white-pruned-v0.4.2.out](2x12/k4.5-white-pruned-v0.4.2.out) |
+| 112 | 3x9 k4.5 black-pruned | 0.4.2 | Black | E2 | 9,672,424,128 | 357.2 | 192 | [k4.5-black-pruned-v0.4.2.out](3x9/k4.5-black-pruned-v0.4.2.out) |
+| 113 | 3x9 k5.5 white-pruned | 0.4.2 | White |  | 5,186,976,079 | 200.1 | 192 | [k5.5-white-pruned-v0.4.2.out](3x9/k5.5-white-pruned-v0.4.2.out) |
+| 114 | 2x13 k5.5 black-pruned | 0.4.2 | Black | G2 | 13,077,657,461 | 444.7 | 192 | [k5.5-black-pruned-v0.4.2.out](2x13/k5.5-black-pruned-v0.4.2.out) |
+| 115 | 2x13 k6.5 white-pruned | 0.4.2 | White |  | 6,016,443,469 | 218.5 | 192 | [k6.5-white-pruned-v0.4.2.out](2x13/k6.5-white-pruned-v0.4.2.out) |
+| 116 | 3x3 k8.5 black-pruned | 0.4.2 | Black | B2 | 1,058 | 10.2 | 192 | [k8.5-black-pruned-v0.4.2.out](3x3/k8.5-black-pruned-v0.4.2.out) |
+| 117 | 4x4 k1.5 black-pruned | 0.4.2 | Black | B3 | 276,887 | 10.3 | 192 | [k1.5-black-pruned-v0.4.2-192t.out](4x4/k1.5-black-pruned-v0.4.2-192t.out) |
+| 118 | 4x4 k2.5 white-pruned | 0.4.2 | White |  | 490,054 | 10.3 | 192 | [k2.5-white-pruned-v0.4.2.out](4x4/k2.5-white-pruned-v0.4.2.out) |
+| 119 | 4x5 k19.5 black-pruned | 0.4.2 | Black | C3 | 41,792,337 | 11.1 | 192 | [k19.5-black-pruned-v0.4.2.out](4x5/k19.5-black-pruned-v0.4.2.out) |
+| 120 | 3x7 k20.5 black-pruned | 0.4.2 | Black | D2 | 113,015,742 | 12.9 | 192 | [k20.5-black-pruned-v0.4.2.out](3x7/k20.5-black-pruned-v0.4.2.out) |
+| 121 | 5x5 k24.5 after C3 black-pruned | 0.4.2 | Black |  | 1,963,967,814 | 76.8 | 192 | [k24.5-after-C3-black-pruned-v0.4.2-192t-1.out](5x5/k24.5-after-C3-black-pruned-v0.4.2-192t-1.out) |
+| 122 | 3x8 k23.5 black-pruned | 0.4.2 | Black | D2 | 1,801,345,555 | 58.2 | 192 | [k23.5-black-pruned-v0.4.2.out](3x8/k23.5-black-pruned-v0.4.2.out) |
+| 123 | 4x6 k7.5 black-pruned | 0.4.2 | Black | C3 | 1,641,229,361 | 61.0 | 192 | [k7.5-black-pruned-v0.4.2.out](4x6/k7.5-black-pruned-v0.4.2.out) |
+| 124 | 4x6 k8.5 white-pruned | 0.4.2 | White |  | 522,088,976 | 25.8 | 192 | [k8.5-white-pruned-v0.4.2.out](4x6/k8.5-white-pruned-v0.4.2.out) |
+| 125 | 4x4 k1.5 black-pruned | 0.4.2 | Black | B3 | 86,211 | 0.2 | 1 | [k1.5-black-pruned-v0.4.2-1t.out](4x4/k1.5-black-pruned-v0.4.2-1t.out) |
+| 126 | 5x5 k24.5 after C3 black-pruned | 0.4.2 | Black |  | 1,544,486,242 | 441.0 | 14 | [k24.5-after-C3-black-pruned-v0.4.2-14t.out](5x5/k24.5-after-C3-black-pruned-v0.4.2-14t.out) |
+| 127 | 5x5 k24.5 after C3 black-pruned | 0.4.2 | Black |  | 1,382,321,230 | 942.5 | 6 | [k24.5-after-C3-black-pruned-v0.4.2-6t.out](5x5/k24.5-after-C3-black-pruned-v0.4.2-6t.out) |
+| 128 | 5x5 k24.5 after C3 black-pruned | 0.4.2 | Black |  | 2,506,889,407 | 94.9 | 192 | [k24.5-after-C3-black-pruned-v0.4.2-192t-2.out](5x5/k24.5-after-C3-black-pruned-v0.4.2-192t-2.out) |
+| 129 | 5x5 k24.5 after C3 black-pruned | 0.4.2 | Black |  | 2,368,194,368 | 90.5 | 192 | [k24.5-after-C3-black-pruned-v0.4.2-192t-3.out](5x5/k24.5-after-C3-black-pruned-v0.4.2-192t-3.out) |
+| 130 | 5x5 k24.5 after C3 black-pruned | 0.4.2 | Black |  | 2,530,524,137 | 97.0 | 192 | [k24.5-after-C3-black-pruned-v0.4.2-192t-4.out](5x5/k24.5-after-C3-black-pruned-v0.4.2-192t-4.out) |
+| 131 | 5x5 k24.5 after C3,B5 black-pruned | 0.4.2 | Black | D4 | 2,297,313,207 | 89.2 | 192 | [k24.5-after-C3-B5-black-pruned-v0.4.2.out](5x5/k24.5-after-C3-B5-black-pruned-v0.4.2.out) |
+| 132 | 5x5 k24.5 after C3,C5 black-pruned | 0.4.2 | Black | B4 | 1,961,955,517 | 78.4 | 192 | [k24.5-after-C3-C5-black-pruned-v0.4.2.out](5x5/k24.5-after-C3-C5-black-pruned-v0.4.2.out) |
+| 133 | 5x5 k24.5 after C3,B4 black-pruned | 0.4.2 | Black | D2 | 1,773,952,271 | 67.2 | 192 | [k24.5-after-C3-B4-black-pruned-v0.4.2.out](5x5/k24.5-after-C3-B4-black-pruned-v0.4.2.out) |
+| 134 | 5x5 k24.5 after C3,C4 black-pruned | 0.4.2 | Black | B4 | 1,292,196,076 | 53.4 | 192 | [k24.5-after-C3-C4-black-pruned-v0.4.2.out](5x5/k24.5-after-C3-C4-black-pruned-v0.4.2.out) |
+| 135 | 5x5 k24.5 after C3,A5 black-pruned | 0.4.2 | Black | B4 | 1,809,682,100 | 74.4 | 192 | [k24.5-after-C3-A5-black-pruned-v0.4.2.out](5x5/k24.5-after-C3-A5-black-pruned-v0.4.2.out) |
+| 136 | 5x5 k24.5 after C3,pass black-pruned | 0.4.2 | Black | pass | 192 | 10.1 | 192 | [k24.5-after-C3-pass-black-pruned-v0.4.2.out](5x5/k24.5-after-C3-pass-black-pruned-v0.4.2.out) |
+| 137 | 1x8 k2.5 unpruned | 0.4.2 | Black | B1 | 8,177 | 10.2 | 192 | [k2.5-unpruned-v0.4.2.out](1x8/k2.5-unpruned-v0.4.2.out) |
+| 138 | 1x9 k0.5 unpruned | 0.4.2 | White |  | 20,477 | 10.1 | 192 | [k0.5-unpruned-v0.4.2.out](1x9/k0.5-unpruned-v0.4.2.out) |
+| 139 | 1x9 k-0.5 unpruned | 0.4.2 | Black | B1 | 5,134 | 10.1 | 192 | [k-0.5-unpruned-v0.4.2.out](1x9/k-0.5-unpruned-v0.4.2.out) |
+| 140 | 1x10 k1.5 unpruned | 0.4.2 | White |  | 120,077 | 10.3 | 192 | [k1.5-unpruned-v0.4.2.out](1x10/k1.5-unpruned-v0.4.2.out) |
+| 141 | 1x10 k0.5 unpruned | 0.4.2 | Black | B1 | 24,885 | 10.2 | 192 | [k0.5-unpruned-v0.4.2.out](1x10/k0.5-unpruned-v0.4.2.out) |
+| 142 | 1x11 k2.5 unpruned | 0.4.2 | White |  | 337,294 | 10.0 | 192 | [k2.5-unpruned-v0.4.2.out](1x11/k2.5-unpruned-v0.4.2.out) |
+| 143 | 1x11 k1.5 unpruned | 0.4.2 | Black | F1 | 35,264 | 10.2 | 192 | [k1.5-unpruned-v0.4.2.out](1x11/k1.5-unpruned-v0.4.2.out) |
+| 144 | 1x12 k2.5 unpruned | 0.4.2 | White |  | 26,001,689 | 10.3 | 192 | [k2.5-unpruned-v0.4.2.out](1x12/k2.5-unpruned-v0.4.2.out) |
+| 145 | 1x12 k1.5 unpruned | 0.4.2 | Black | B1 | 1,527,603,203 | 30.3 | 192 | [k1.5-unpruned-v0.4.2.out](1x12/k1.5-unpruned-v0.4.2.out) |
+| 146 | 1x13 k0.5 unpruned | 0.4.2 | White |  | 87,940,006 | 11.3 | 192 | [k0.5-unpruned-v0.4.2.out](1x13/k0.5-unpruned-v0.4.2.out) |
+| 147 | 1x4 k4.5 unpruned | 0.4.2 | White |  | 0 | 9.9 | 192 | [k4.5-unpruned-v0.4.2.out](1x4/k4.5-unpruned-v0.4.2.out) |
+| 148 | 1x13 k-0.5 unpruned | 0.4.2 | Black | B1 | 409,368 | 10.1 | 192 | [k-0.5-unpruned-v0.4.2.out](1x13/k-0.5-unpruned-v0.4.2.out) |
+| 149 | 1x14 k1.5 unpruned | 0.4.2 | White |  | 565,605,581 | 17.2 | 192 | [k1.5-unpruned-v0.4.2.out](1x14/k1.5-unpruned-v0.4.2.out) |
+| 150 | 1x14 k0.5 unpruned | 0.4.2 | Black | B1 | 4,060,888 | 10.1 | 192 | [k0.5-unpruned-v0.4.2.out](1x14/k0.5-unpruned-v0.4.2.out) |
+| 151 | 1x15 k2.5 unpruned | 0.4.2 | White |  | 4,361,149,332 | 66.1 | 192 | [k2.5-unpruned-v0.4.2.out](1x15/k2.5-unpruned-v0.4.2.out) |
+| 152 | 1x15 k1.5 unpruned | 0.4.2 | Black | H1 | 281,614,157 | 13.5 | 192 | [k1.5-unpruned-v0.4.2.out](1x15/k1.5-unpruned-v0.4.2.out) |
+| 153 | 1x4 k3.5 unpruned | 0.4.2 | Black | B1 | 207 | 10.1 | 192 | [k3.5-unpruned-v0.4.2.out](1x4/k3.5-unpruned-v0.4.2.out) |
+| 154 | 1x5 k0.5 unpruned | 0.4.2 | White |  | 493 | 10.3 | 192 | [k0.5-unpruned-v0.4.2.out](1x5/k0.5-unpruned-v0.4.2.out) |
+| 155 | 1x5 k-0.5 unpruned | 0.4.2 | Black | B1 | 421 | 10.0 | 192 | [k-0.5-unpruned-v0.4.2.out](1x5/k-0.5-unpruned-v0.4.2.out) |
+| 156 | 1x6 k1.5 unpruned | 0.4.2 | White |  | 1,109 | 10.2 | 192 | [k1.5-unpruned-v0.4.2.out](1x6/k1.5-unpruned-v0.4.2.out) |
+| 157 | 1x6 k0.5 unpruned | 0.4.2 | Black | B1 | 1,148 | 10.2 | 192 | [k0.5-unpruned-v0.4.2.out](1x6/k0.5-unpruned-v0.4.2.out) |
+| 158 | 1x7 k2.5 unpruned | 0.4.2 | White |  | 3,334 | 10.3 | 192 | [k2.5-unpruned-v0.4.2.out](1x7/k2.5-unpruned-v0.4.2.out) |
+| 159 | 1x7 k1.5 unpruned | 0.4.2 | Black | D1 | 461 | 10.1 | 192 | [k1.5-unpruned-v0.4.2.out](1x7/k1.5-unpruned-v0.4.2.out) |
+| 160 | 1x8 k3.5 unpruned | 0.4.2 | White |  | 19,937 | 10.3 | 192 | [k3.5-unpruned-v0.4.2.out](1x8/k3.5-unpruned-v0.4.2.out) |
+| 161 | 1x16 k0.5 unpruned | 0.4.2 | Black | B1 | 792,291,224 | 22.0 | 192 | [k0.5-unpruned-v0.4.2.out](1x16/k0.5-unpruned-v0.4.2.out) |
+| 162 | 1x17 k-0.5 unpruned | 0.4.2 | Black | B1 | 7,010,305,502 | 101.5 | 192 | [k-0.5-unpruned-v0.4.2.out](1x17/k-0.5-unpruned-v0.4.2.out) |
+| 163 | 3x10 k8.5 after pass white-pruned | 0.4.2 | White | pass | 192 | 11.2 | 192 | [k8.5-after-pass-white-pruned-v0.4.2.out](3x10/k8.5-after-pass-white-pruned-v0.4.2.out) |
+| 164 | 3x10 k8.5 after D2 white-pruned | 0.4.2 | White | G2 | 9,974,090,213 | 428.8 | 192 | [k8.5-after-D2-white-pruned-v0.4.2.out](3x10/k8.5-after-D2-white-pruned-v0.4.2.out) |
+| 165 | 3x10 k8.5 after A2 white-pruned | 0.4.2 | White | G2 | 4,284,676,383 | 198.8 | 192 | [k8.5-after-A2-white-pruned-v0.4.2.out](3x10/k8.5-after-A2-white-pruned-v0.4.2.out) |
+| 166 | 3x10 k8.5 after B2 white-pruned | 0.4.2 | White | H2 | 3,147,637,532 | 149.6 | 192 | [k8.5-after-B2-white-pruned-v0.4.2.out](3x10/k8.5-after-B2-white-pruned-v0.4.2.out) |
+| 167 | 3x10 k8.5 after C2 white-pruned | 0.4.2 | White | G2 | 5,308,601,580 | 240.0 | 192 | [k8.5-after-C2-white-pruned-v0.4.2.out](3x10/k8.5-after-C2-white-pruned-v0.4.2.out) |
+| 168 | 3x10 k8.5 after E2 white-pruned | 0.4.2 | White | G2 | 17,575,915,949 | 727.4 | 192 | [k8.5-after-E2-white-pruned-v0.4.2.out](3x10/k8.5-after-E2-white-pruned-v0.4.2.out) |
+| 169 | 3x10 k8.5 after A3 white-pruned | 0.4.2 | White | D2 | 9,409,844,620 | 423.2 | 192 | [k8.5-after-A3-white-pruned-v0.4.2.out](3x10/k8.5-after-A3-white-pruned-v0.4.2.out) |
+| 170 | 3x10 k8.5 after B3 white-pruned | 0.4.2 | White | H2 | 10,426,162,792 | 456.7 | 192 | [k8.5-after-B3-white-pruned-v0.4.2.out](3x10/k8.5-after-B3-white-pruned-v0.4.2.out) |
+| 171 | 3x10 k8.5 after C3 white-pruned | 0.4.2 | White | G2 | 15,338,744,071 | 653.1 | 192 | [k8.5-after-C3-white-pruned-v0.4.2.out](3x10/k8.5-after-C3-white-pruned-v0.4.2.out) |
+| 172 | 3x10 k8.5 after D3 white-pruned | 0.4.2 | White | H2 | 10,571,312,909 | 459.2 | 192 | [k8.5-after-D3-white-pruned-v0.4.2.out](3x10/k8.5-after-D3-white-pruned-v0.4.2.out) |
+| 173 | 3x10 k8.5 after E3 white-pruned | 0.4.2 | White | G2 | 10,856,814,640 | 476.4 | 192 | [k8.5-after-E3-white-pruned-v0.4.2.out](3x10/k8.5-after-E3-white-pruned-v0.4.2.out) |
+| 174 | 2x9 k17.5 black-pruned | 0.4.2 | Black | E2 | 13,131,810 | 2.7 | 16 | [k17.5-black-pruned-v0.4.2.out](2x9/k17.5-black-pruned-v0.4.2.out) |
+| 175 | 3x4 k3.5 black-pruned | 0.4.2 | Black | B2 | 8,253 | 0.0 | 16 | [k3.5-black-pruned-v0.4.2.out](3x4/k3.5-black-pruned-v0.4.2.out) |
+| 176 | 3x4 k4.5 white-pruned | 0.4.2 | White |  | 22,036 | 0.0 | 16 | [k4.5-white-pruned-v0.4.2.out](3x4/k4.5-white-pruned-v0.4.2.out) |
+| 177 | 3x5 k14.5 black-pruned | 0.4.2 | Black | C2 | 107,056 | 0.0 | 16 | [k14.5-black-pruned-v0.4.2.out](3x5/k14.5-black-pruned-v0.4.2.out) |
+| 178 | 3x6 k17.5 black-pruned | 0.4.2 | Black | C2 | 2,777,458 | 0.5 | 16 | [k17.5-black-pruned-v0.4.2.out](3x6/k17.5-black-pruned-v0.4.2.out) |
+| 179 | 2x2 k0.5 black-pruned | 0.4.2 | Black | A2 | 204 | 0.0 | 16 | [k0.5-black-pruned-v0.4.2.out](2x2/k0.5-black-pruned-v0.4.2.out) |
+| 180 | 2x2 k1.5 white-pruned | 0.4.2 | White |  | 126 | 0.0 | 16 | [k1.5-white-pruned-v0.4.2.out](2x2/k1.5-white-pruned-v0.4.2.out) |
+| 181 | 2x3 k-0.5 black-pruned | 0.4.2 | Black | pass | 1,169 | 0.0 | 16 | [k-0.5-black-pruned-v0.4.2.out](2x3/k-0.5-black-pruned-v0.4.2.out) |
+| 182 | 2x3 k0.5 white-pruned | 0.4.2 | White |  | 1,303 | 0.0 | 16 | [k0.5-white-pruned-v0.4.2.out](2x3/k0.5-white-pruned-v0.4.2.out) |
+| 183 | 2x4 k7.5 black-pruned | 0.4.2 | Black | B2 | 773 | 0.0 | 16 | [k7.5-black-pruned-v0.4.2.out](2x4/k7.5-black-pruned-v0.4.2.out) |
+| 184 | 2x5 k9.5 black-pruned | 0.4.2 | Black | C2 | 2,396 | 0.0 | 16 | [k9.5-black-pruned-v0.4.2.out](2x5/k9.5-black-pruned-v0.4.2.out) |
+| 185 | 2x6 k11.5 black-pruned | 0.4.2 | Black | C2 | 21,274 | 0.0 | 16 | [k11.5-black-pruned-v0.4.2.out](2x6/k11.5-black-pruned-v0.4.2.out) |
+| 186 | 2x7 k13.5 black-pruned | 0.4.2 | Black | D2 | 172,909 | 0.1 | 16 | [k13.5-black-pruned-v0.4.2.out](2x7/k13.5-black-pruned-v0.4.2.out) |
+| 187 | 2x8 k15.5 black-pruned | 0.4.2 | Black | D2 | 2,017,119 | 0.4 | 16 | [k15.5-black-pruned-v0.4.2.out](2x8/k15.5-black-pruned-v0.4.2.out) |
+| 188 | 3x11 k8.5 black-pruned | 0.5.1 | Black | E2 | 3,383,103,832,592 | 176,874.6 | 192 | [k8.5-black-pruned-v0.5.1.out](3x11/k8.5-black-pruned-v0.5.1.out) |
+| 189 | 2x16 k3.5 black-pruned | 0.5.1 | Black | H2 | 3,600,062,470,267 | 163,241.7 | 192 | [k3.5-black-pruned-v0.5.1.out](2x16/k3.5-black-pruned-v0.5.1.out) |
+| 190 | 2x16 k4.5 white-pruned | 0.5.1 | White |  | 7,196,664,722,114 | 320,533.9 | 192 | [k4.5-white-pruned-v0.5.1.out](2x16/k4.5-white-pruned-v0.5.1.out) |
+| 191 | 4x8 k6.5 unpruned | 0.5.1 | White |  | 449,854,332,805 | 22,090.5 | 192 | [k6.5-unpruned-v0.5.1.out](4x8/k6.5-unpruned-v0.5.1.out) |
+| 192 | 4x8 k5.5 black-pruned | 0.5.1 | Black | D3 | 631,614,203,104 | 31,056.4 | 192 | [k5.5-black-pruned-v0.5.1.out](4x8/k5.5-black-pruned-v0.5.1.out) |
+| 193 | 3x11 k9.5 white-pruned | 0.5.3 | White |  | 85,141,532,903 | 4,747.4 | 192 | [k9.5-white-pruned-v0.5.3.out](3x11/k9.5-white-pruned-v0.5.3.out) |
+| 194 | 1x19 k1.5 unpruned | 0.5.3 | Black | B1 | 16,069,577,287,561 | 195,055.8 | 192 | [k1.5-unpruned-v0.5.3.out](1x19/k1.5-unpruned-v0.5.3.out) |
+| 195 | 1x19 k2.5 unpruned | 0.5.5 | White |  | 2,948,076,857,150 | 165,844.4 | 128 | [k2.5-unpruned-v0.5.5.out](1x19/k2.5-unpruned-v0.5.5.out) |
+| 196 | 5x7 k9.5 white-pruned | 0.5.5 | White |  | 3,531,708,583,310 | 191,775.7 | 192 | [k9.5-white-pruned-v0.5.5.out](5x7/k9.5-white-pruned-v0.5.5.out) |
 
 The command of each run (after `cargo build --release`):
 
