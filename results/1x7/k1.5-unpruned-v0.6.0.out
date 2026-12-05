@@ -1,0 +1,15 @@
+sanko 0.6.0 (source 6410af6fc8d09734): --rows 1 --cols 7 --komi 1.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+solving 1x7 komi=1.5 (tt 2^30 buckets = 458752 MB, eps=2, prune_for=None, threads=192, vl_free=24, prior=learned(scale 64)) ...
+pv (9 plies): 03 01 05 02 00 02 01 02 01
+pv end: Position<1x7> to_move=White passes=0
+. X . X . X .
+root winning move: 03
+winner: Some(Black)   nodes: 500   children: 1282   elapsed: 9.950s   nodes/s: 50
+leaves: terminal=245 static=16   tt: probes=1052 hits=256   max_ply=11   sym_merged=78
+ghi: proofs_stored=116 reused=60  reject target=0 bloom=1  twin hits=0 stores=26 frame-rejects=0  psk_exclusions=40
+static: rejected (superko-unsafe on path)=13  transfers rejected by territory=14  territory-pruned moves=0
+128-bit proof check: mismatches=0  proofs with one target: 18
+path-specific proofs: two-targets=0  symmetry-merge=8  from-table=0  alternates: twin-child=7  base-taken=56  stored=63 reused=0
+simulation: attempts=53 successes=9 nodes=81
+closed-region solver leaves: 0  failures [unused, too big, <2 pure eyes, local loss]: [0, 0, 0, 0]
+first-visit expansions: 238 of 500 (2.10x revisit factor)

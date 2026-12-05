@@ -1,4 +1,4 @@
-Build: sanko 0.4.1 (63014da88da067d1), sanko 0.4.2 (af01dd77d1c0e3b0), sanko 0.5.1 (10f4dc2943d7e161), sanko 0.5.3 (d80e7d06004ffc3a), sanko 0.5.5 (d2a2d6ab7a9cdf11).
+Build: sanko 0.4.1 (63014da88da067d1), sanko 0.4.2 (af01dd77d1c0e3b0), sanko 0.5.1 (10f4dc2943d7e161), sanko 0.5.3 (d80e7d06004ffc3a), sanko 0.5.5 (d2a2d6ab7a9cdf11), sanko 0.6.0 (6410af6fc8d09734).
 
 | # | Run | Build | Winner | Winning move | Expansions | Time (s) | Threads | Log |
 | ---: | --- | --- | --- | --- | ---: | ---: | ---: | --- |
@@ -198,6 +198,98 @@ Build: sanko 0.4.1 (63014da88da067d1), sanko 0.4.2 (af01dd77d1c0e3b0), sanko 0.5
 | 194 | 1x19 k1.5 unpruned | 0.5.3 | Black | B1 | 16,069,577,287,561 | 195,055.8 | 192 | [k1.5-unpruned-v0.5.3.out](1x19/k1.5-unpruned-v0.5.3.out) |
 | 195 | 1x19 k2.5 unpruned | 0.5.5 | White |  | 2,948,076,857,150 | 165,844.4 | 128 | [k2.5-unpruned-v0.5.5.out](1x19/k2.5-unpruned-v0.5.5.out) |
 | 196 | 5x7 k9.5 white-pruned | 0.5.5 | White |  | 3,531,708,583,310 | 191,775.7 | 192 | [k9.5-white-pruned-v0.5.5.out](5x7/k9.5-white-pruned-v0.5.5.out) |
+| 197 | 4x4 k1.5 black-pruned | 0.6.0 | Black | B3 | 59,437 | 0.2 | 1 | [k1.5-black-pruned-v0.6.0.out](4x4/k1.5-black-pruned-v0.6.0.out) |
+| 198 | 5x5 k24.5 after C3 black-pruned | 0.6.0 | Black |  | 523,274,977 | 374.8 | 6 | [k24.5-after-C3-black-pruned-v0.6.0-6t.out](5x5/k24.5-after-C3-black-pruned-v0.6.0-6t.out) |
+| 199 | 5x5 k24.5 after C3 black-pruned | 0.6.0 | Black |  | 503,833,480 | 140.5 | 14 | [k24.5-after-C3-black-pruned-v0.6.0-14t.out](5x5/k24.5-after-C3-black-pruned-v0.6.0-14t.out) |
+| 200 | 5x5 k24.5 after C3 black-pruned | 0.6.0 | Black |  | 616,744,073 | 32.9 | 192 | [k24.5-after-C3-black-pruned-v0.6.0-192t-1.out](5x5/k24.5-after-C3-black-pruned-v0.6.0-192t-1.out) |
+| 201 | 5x5 k24.5 after C3 black-pruned | 0.6.0 | Black |  | 782,665,190 | 39.0 | 192 | [k24.5-after-C3-black-pruned-v0.6.0-192t-2.out](5x5/k24.5-after-C3-black-pruned-v0.6.0-192t-2.out) |
+| 202 | 5x5 k24.5 after C3 black-pruned | 0.6.0 | Black |  | 748,206,454 | 37.5 | 192 | [k24.5-after-C3-black-pruned-v0.6.0-192t-3.out](5x5/k24.5-after-C3-black-pruned-v0.6.0-192t-3.out) |
+| 203 | 5x5 k24.5 after C3 black-pruned | 0.6.0 | Black |  | 746,013,115 | 37.7 | 192 | [k24.5-after-C3-black-pruned-v0.6.0-192t-4.out](5x5/k24.5-after-C3-black-pruned-v0.6.0-192t-4.out) |
+| 204 | 5x5 k24.5 after C3,B5 black-pruned | 0.6.0 | Black | B2 | 666,598,938 | 34.5 | 192 | [k24.5-after-C3-B5-black-pruned-v0.6.0.out](5x5/k24.5-after-C3-B5-black-pruned-v0.6.0.out) |
+| 205 | 5x5 k24.5 after C3,C5 black-pruned | 0.6.0 | Black | B2 | 693,382,892 | 36.3 | 192 | [k24.5-after-C3-C5-black-pruned-v0.6.0.out](5x5/k24.5-after-C3-C5-black-pruned-v0.6.0.out) |
+| 206 | 5x5 k24.5 after C3,B4 black-pruned | 0.6.0 | Black | D2 | 660,512,027 | 33.6 | 192 | [k24.5-after-C3-B4-black-pruned-v0.6.0.out](5x5/k24.5-after-C3-B4-black-pruned-v0.6.0.out) |
+| 207 | 5x5 k24.5 after C3,C4 black-pruned | 0.6.0 | Black | B4 | 425,312,419 | 25.9 | 192 | [k24.5-after-C3-C4-black-pruned-v0.6.0.out](5x5/k24.5-after-C3-C4-black-pruned-v0.6.0.out) |
+| 208 | 5x5 k24.5 after C3,A5 black-pruned | 0.6.0 | Black | D2 | 627,749,492 | 33.2 | 192 | [k24.5-after-C3-A5-black-pruned-v0.6.0.out](5x5/k24.5-after-C3-A5-black-pruned-v0.6.0.out) |
+| 209 | 5x5 k24.5 after C3,pass black-pruned | 0.6.0 | Black | pass | 192 | 10.2 | 192 | [k24.5-after-C3-pass-black-pruned-v0.6.0.out](5x5/k24.5-after-C3-pass-black-pruned-v0.6.0.out) |
+| 210 | 1x4 k4.5 unpruned | 0.6.0 | White |  | 0 | 10.2 | 192 | [k4.5-unpruned-v0.6.0.out](1x4/k4.5-unpruned-v0.6.0.out) |
+| 211 | 1x4 k3.5 unpruned | 0.6.0 | Black | B1 | 227 | 10.2 | 192 | [k3.5-unpruned-v0.6.0.out](1x4/k3.5-unpruned-v0.6.0.out) |
+| 212 | 1x5 k0.5 unpruned | 0.6.0 | White |  | 390 | 10.0 | 192 | [k0.5-unpruned-v0.6.0.out](1x5/k0.5-unpruned-v0.6.0.out) |
+| 213 | 1x5 k-0.5 unpruned | 0.6.0 | Black | B1 | 299 | 10.2 | 192 | [k-0.5-unpruned-v0.6.0.out](1x5/k-0.5-unpruned-v0.6.0.out) |
+| 214 | 1x6 k1.5 unpruned | 0.6.0 | White |  | 1,953 | 10.2 | 192 | [k1.5-unpruned-v0.6.0.out](1x6/k1.5-unpruned-v0.6.0.out) |
+| 215 | 1x6 k0.5 unpruned | 0.6.0 | Black | B1 | 608 | 10.1 | 192 | [k0.5-unpruned-v0.6.0.out](1x6/k0.5-unpruned-v0.6.0.out) |
+| 216 | 1x7 k2.5 unpruned | 0.6.0 | White |  | 2,757 | 10.1 | 192 | [k2.5-unpruned-v0.6.0.out](1x7/k2.5-unpruned-v0.6.0.out) |
+| 217 | 1x7 k1.5 unpruned | 0.6.0 | Black | D1 | 500 | 9.9 | 192 | [k1.5-unpruned-v0.6.0.out](1x7/k1.5-unpruned-v0.6.0.out) |
+| 218 | 1x8 k3.5 unpruned | 0.6.0 | White |  | 16,636 | 9.9 | 192 | [k3.5-unpruned-v0.6.0.out](1x8/k3.5-unpruned-v0.6.0.out) |
+| 219 | 1x8 k2.5 unpruned | 0.6.0 | Black | B1 | 7,953 | 10.1 | 192 | [k2.5-unpruned-v0.6.0.out](1x8/k2.5-unpruned-v0.6.0.out) |
+| 220 | 1x9 k0.5 unpruned | 0.6.0 | White |  | 14,977 | 10.1 | 192 | [k0.5-unpruned-v0.6.0.out](1x9/k0.5-unpruned-v0.6.0.out) |
+| 221 | 1x9 k-0.5 unpruned | 0.6.0 | Black | B1 | 9,511 | 10.0 | 192 | [k-0.5-unpruned-v0.6.0.out](1x9/k-0.5-unpruned-v0.6.0.out) |
+| 222 | 1x10 k0.5 unpruned | 0.6.0 | Black | B1 | 26,973 | 10.2 | 192 | [k0.5-unpruned-v0.6.0.out](1x10/k0.5-unpruned-v0.6.0.out) |
+| 223 | 1x10 k1.5 unpruned | 0.6.0 | White |  | 109,411 | 10.0 | 192 | [k1.5-unpruned-v0.6.0.out](1x10/k1.5-unpruned-v0.6.0.out) |
+| 224 | 1x11 k1.5 unpruned | 0.6.0 | Black | B1 | 29,107 | 9.8 | 192 | [k1.5-unpruned-v0.6.0.out](1x11/k1.5-unpruned-v0.6.0.out) |
+| 225 | 1x11 k2.5 unpruned | 0.6.0 | White |  | 174,781 | 10.2 | 192 | [k2.5-unpruned-v0.6.0.out](1x11/k2.5-unpruned-v0.6.0.out) |
+| 226 | 1x12 k1.5 unpruned | 0.6.0 | Black | D1 | 2,435,347,820 | 50.3 | 192 | [k1.5-unpruned-v0.6.0.out](1x12/k1.5-unpruned-v0.6.0.out) |
+| 227 | 1x12 k2.5 unpruned | 0.6.0 | White |  | 6,060,497 | 10.3 | 192 | [k2.5-unpruned-v0.6.0.out](1x12/k2.5-unpruned-v0.6.0.out) |
+| 228 | 1x13 k-0.5 unpruned | 0.6.0 | Black | B1 | 365,151 | 10.0 | 192 | [k-0.5-unpruned-v0.6.0.out](1x13/k-0.5-unpruned-v0.6.0.out) |
+| 229 | 1x13 k0.5 unpruned | 0.6.0 | White |  | 284,948,137 | 14.2 | 192 | [k0.5-unpruned-v0.6.0.out](1x13/k0.5-unpruned-v0.6.0.out) |
+| 230 | 1x14 k0.5 unpruned | 0.6.0 | Black | B1 | 3,230,523 | 10.2 | 192 | [k0.5-unpruned-v0.6.0.out](1x14/k0.5-unpruned-v0.6.0.out) |
+| 231 | 1x14 k1.5 unpruned | 0.6.0 | White |  | 653,817,768 | 20.7 | 192 | [k1.5-unpruned-v0.6.0.out](1x14/k1.5-unpruned-v0.6.0.out) |
+| 232 | 1x15 k1.5 unpruned | 0.6.0 | Black | B1 | 130,968,074 | 12.3 | 192 | [k1.5-unpruned-v0.6.0.out](1x15/k1.5-unpruned-v0.6.0.out) |
+| 233 | 1x15 k2.5 unpruned | 0.6.0 | White |  | 1,765,082,115 | 39.8 | 192 | [k2.5-unpruned-v0.6.0.out](1x15/k2.5-unpruned-v0.6.0.out) |
+| 234 | 1x16 k0.5 unpruned | 0.6.0 | Black | B1 | 141,076,487 | 14.0 | 192 | [k0.5-unpruned-v0.6.0.out](1x16/k0.5-unpruned-v0.6.0.out) |
+| 235 | 1x17 k-0.5 unpruned | 0.6.0 | Black | B1 | 1,847,216,320 | 43.5 | 192 | [k-0.5-unpruned-v0.6.0.out](1x17/k-0.5-unpruned-v0.6.0.out) |
+| 236 | 1x18 k0.5 unpruned | 0.6.0 | Black | B1 | 8,863,707,122 | 170.2 | 192 | [k0.5-unpruned-v0.6.0.out](1x18/k0.5-unpruned-v0.6.0.out) |
+| 237 | 2x10 k3.5 black-pruned | 0.6.0 | Black | E2 | 18,111,120 | 10.7 | 192 | [k3.5-black-pruned-v0.6.0.out](2x10/k3.5-black-pruned-v0.6.0.out) |
+| 238 | 2x10 k4.5 white-pruned | 0.6.0 | White |  | 4,587,840 | 10.4 | 192 | [k4.5-white-pruned-v0.6.0.out](2x10/k4.5-white-pruned-v0.6.0.out) |
+| 239 | 2x11 k5.5 black-pruned | 0.6.0 | Black | F2 | 144,952,627 | 14.1 | 192 | [k5.5-black-pruned-v0.6.0.out](2x11/k5.5-black-pruned-v0.6.0.out) |
+| 240 | 2x11 k6.5 white-pruned | 0.6.0 | White |  | 22,579,324 | 10.7 | 192 | [k6.5-white-pruned-v0.6.0.out](2x11/k6.5-white-pruned-v0.6.0.out) |
+| 241 | 2x12 k3.5 black-pruned | 0.6.0 | Black | F2 | 492,327,330 | 26.1 | 192 | [k3.5-black-pruned-v0.6.0.out](2x12/k3.5-black-pruned-v0.6.0.out) |
+| 242 | 2x12 k4.5 white-pruned | 0.6.0 | White |  | 315,118,382 | 19.5 | 192 | [k4.5-white-pruned-v0.6.0.out](2x12/k4.5-white-pruned-v0.6.0.out) |
+| 243 | 2x13 k5.5 black-pruned | 0.6.0 | Black | G2 | 2,896,717,827 | 124.3 | 192 | [k5.5-black-pruned-v0.6.0.out](2x13/k5.5-black-pruned-v0.6.0.out) |
+| 244 | 2x13 k6.5 white-pruned | 0.6.0 | White |  | 1,050,001,715 | 48.9 | 192 | [k6.5-white-pruned-v0.6.0.out](2x13/k6.5-white-pruned-v0.6.0.out) |
+| 245 | 3x7 k20.5 black-pruned | 0.6.0 | Black | D2 | 52,796,912 | 11.5 | 192 | [k20.5-black-pruned-v0.6.0.out](3x7/k20.5-black-pruned-v0.6.0.out) |
+| 246 | 3x8 k23.5 black-pruned | 0.6.0 | Black | D2 | 717,987,881 | 30.7 | 192 | [k23.5-black-pruned-v0.6.0.out](3x8/k23.5-black-pruned-v0.6.0.out) |
+| 247 | 3x9 k4.5 black-pruned | 0.6.0 | Black | E2 | 1,725,621,103 | 79.6 | 192 | [k4.5-black-pruned-v0.6.0.out](3x9/k4.5-black-pruned-v0.6.0.out) |
+| 248 | 3x9 k5.5 white-pruned | 0.6.0 | White |  | 1,096,255,949 | 50.5 | 192 | [k5.5-white-pruned-v0.6.0.out](3x9/k5.5-white-pruned-v0.6.0.out) |
+| 249 | 4x5 k19.5 black-pruned | 0.6.0 | Black | C3 | 17,786,573 | 10.7 | 192 | [k19.5-black-pruned-v0.6.0.out](4x5/k19.5-black-pruned-v0.6.0.out) |
+| 250 | 4x6 k7.5 black-pruned | 0.6.0 | Black | C3 | 453,122,881 | 26.6 | 192 | [k7.5-black-pruned-v0.6.0.out](4x6/k7.5-black-pruned-v0.6.0.out) |
+| 251 | 4x6 k8.5 white-pruned | 0.6.0 | White |  | 117,573,464 | 14.4 | 192 | [k8.5-white-pruned-v0.6.0.out](4x6/k8.5-white-pruned-v0.6.0.out) |
+| 252 | 4x7 k11.5 black-pruned | 0.6.0 | Black | D3 | 10,451,377,090 | 466.1 | 192 | [k11.5-black-pruned-v0.6.0.out](4x7/k11.5-black-pruned-v0.6.0.out) |
+| 253 | 4x7 k12.5 unpruned | 0.6.0 | White |  | 4,375,595,136 | 175.6 | 192 | [k12.5-unpruned-v0.6.0.out](4x7/k12.5-unpruned-v0.6.0.out) |
+| 254 | 4x7 k27.5 white-pruned one-liberty | 0.6.0 | White |  | 2,377,516,826 | 95.3 | 192 | [k27.5-white-pruned-one-liberty-v0.6.0.out](4x7/k27.5-white-pruned-one-liberty-v0.6.0.out) |
+| 255 | 4x7 k23.5 after D3 white-pruned | 0.6.0 | White | C2 | 2,393,652,309 | 96.9 | 192 | [k23.5-after-D3-white-pruned-v0.6.0.out](4x7/k23.5-after-D3-white-pruned-v0.6.0.out) |
+| 256 | 4x7 k11.5 unpruned | 0.6.0 | Black | D3 | 14,758,933,419 | 664.4 | 192 | [k11.5-unpruned-v0.6.0.out](4x7/k11.5-unpruned-v0.6.0.out) |
+| 257 | 1x16 k1.5 unpruned | 0.6.0 | White |  | 66,905,760,421 | 1,195.3 | 192 | [k1.5-unpruned-v0.6.0.out](1x16/k1.5-unpruned-v0.6.0.out) |
+| 258 | 1x17 k0.5 unpruned | 0.6.0 | White |  | 233,209,223,761 | 4,382.9 | 192 | [k0.5-unpruned-v0.6.0.out](1x17/k0.5-unpruned-v0.6.0.out) |
+| 259 | 2x14 k3.5 black-pruned | 0.6.0 | Black | G2 | 15,177,727,171 | 649.1 | 192 | [k3.5-black-pruned-v0.6.0.out](2x14/k3.5-black-pruned-v0.6.0.out) |
+| 260 | 2x14 k4.5 white-pruned | 0.6.0 | White |  | 19,536,199,461 | 802.5 | 192 | [k4.5-white-pruned-v0.6.0.out](2x14/k4.5-white-pruned-v0.6.0.out) |
+| 261 | 2x15 k5.5 black-pruned | 0.6.0 | Black | H2 | 157,697,835,130 | 7,382.2 | 192 | [k5.5-black-pruned-v0.6.0.out](2x15/k5.5-black-pruned-v0.6.0.out) |
+| 262 | 2x15 k6.5 white-pruned | 0.6.0 | White |  | 38,550,122,496 | 1,713.7 | 192 | [k6.5-white-pruned-v0.6.0.out](2x15/k6.5-white-pruned-v0.6.0.out) |
+| 263 | 3x10 k7.5 after D2 black-pruned | 0.6.0 | Black |  | 19,050,490,601 | 829.3 | 192 | [k7.5-after-D2-black-pruned-v0.6.0.out](3x10/k7.5-after-D2-black-pruned-v0.6.0.out) |
+| 264 | 3x11 k9.5 white-pruned | 0.6.0 | White |  | 24,749,773,657 | 1,205.0 | 192 | [k9.5-white-pruned-v0.6.0.out](3x11/k9.5-white-pruned-v0.6.0.out) |
+| 265 | 3x10 k8.5 after pass white-pruned | 0.6.0 | White | pass | 192 | 11.6 | 192 | [k8.5-after-pass-white-pruned-v0.6.0.out](3x10/k8.5-after-pass-white-pruned-v0.6.0.out) |
+| 266 | 3x10 k8.5 after D2 white-pruned | 0.6.0 | White | G2 | 1,407,339,310 | 70.2 | 192 | [k8.5-after-D2-white-pruned-v0.6.0.out](3x10/k8.5-after-D2-white-pruned-v0.6.0.out) |
+| 267 | 3x10 k8.5 after A2 white-pruned | 0.6.0 | White | H2 | 578,201,901 | 36.6 | 192 | [k8.5-after-A2-white-pruned-v0.6.0.out](3x10/k8.5-after-A2-white-pruned-v0.6.0.out) |
+| 268 | 3x10 k8.5 after B2 white-pruned | 0.6.0 | White | H2 | 372,006,543 | 27.8 | 192 | [k8.5-after-B2-white-pruned-v0.6.0.out](3x10/k8.5-after-B2-white-pruned-v0.6.0.out) |
+| 269 | 3x10 k8.5 after C2 white-pruned | 0.6.0 | White | H2 | 525,824,351 | 34.5 | 192 | [k8.5-after-C2-white-pruned-v0.6.0.out](3x10/k8.5-after-C2-white-pruned-v0.6.0.out) |
+| 270 | 3x10 k8.5 after E2 white-pruned | 0.6.0 | White | F2 | 1,921,572,813 | 90.8 | 192 | [k8.5-after-E2-white-pruned-v0.6.0.out](3x10/k8.5-after-E2-white-pruned-v0.6.0.out) |
+| 271 | 3x10 k8.5 after A3 white-pruned | 0.6.0 | White | D2 | 596,943,969 | 38.5 | 192 | [k8.5-after-A3-white-pruned-v0.6.0.out](3x10/k8.5-after-A3-white-pruned-v0.6.0.out) |
+| 272 | 3x10 k8.5 after B3 white-pruned | 0.6.0 | White | G2 | 824,412,346 | 47.9 | 192 | [k8.5-after-B3-white-pruned-v0.6.0.out](3x10/k8.5-after-B3-white-pruned-v0.6.0.out) |
+| 273 | 3x10 k8.5 after C3 white-pruned | 0.6.0 | White | H2 | 907,324,787 | 51.4 | 192 | [k8.5-after-C3-white-pruned-v0.6.0.out](3x10/k8.5-after-C3-white-pruned-v0.6.0.out) |
+| 274 | 3x10 k8.5 after D3 white-pruned | 0.6.0 | White | G2 | 1,002,303,090 | 55.4 | 192 | [k8.5-after-D3-white-pruned-v0.6.0.out](3x10/k8.5-after-D3-white-pruned-v0.6.0.out) |
+| 275 | 3x10 k8.5 after E3 white-pruned | 0.6.0 | White | G2 | 1,619,384,912 | 81.4 | 192 | [k8.5-after-E3-white-pruned-v0.6.0.out](3x10/k8.5-after-E3-white-pruned-v0.6.0.out) |
+| 276 | 4x8 k5.5 black-pruned | 0.6.0 | Black | D3 | 399,559,258,444 | 19,817.1 | 192 | [k5.5-black-pruned-v0.6.0.out](4x8/k5.5-black-pruned-v0.6.0.out) |
+| 277 | 4x8 k6.5 unpruned | 0.6.0 | White |  | 89,391,492,552 | 4,057.6 | 192 | [k6.5-unpruned-v0.6.0.out](4x8/k6.5-unpruned-v0.6.0.out) |
+| 278 | 5x6 k3.5 after C3 black-pruned | 0.6.0 | Black |  | 26,197,525,120 | 1,553.1 | 192 | [k3.5-after-C3-black-pruned-v0.6.0.out](5x6/k3.5-after-C3-black-pruned-v0.6.0.out) |
+| 279 | 5x6 k4.5 after pass white-pruned | 0.6.0 | White | pass | 192 | 11.6 | 192 | [k4.5-after-pass-white-pruned-v0.6.0.out](5x6/k4.5-after-pass-white-pruned-v0.6.0.out) |
+| 280 | 5x6 k4.5 after A3 white-pruned | 0.6.0 | White | D3 | 6,020,356,561 | 268.5 | 192 | [k4.5-after-A3-white-pruned-v0.6.0.out](5x6/k4.5-after-A3-white-pruned-v0.6.0.out) |
+| 281 | 5x6 k4.5 after A5 white-pruned | 0.6.0 | White | C3 | 5,607,979,932 | 256.0 | 192 | [k4.5-after-A5-white-pruned-v0.6.0.out](5x6/k4.5-after-A5-white-pruned-v0.6.0.out) |
+| 282 | 5x6 k4.5 after A4 white-pruned | 0.6.0 | White | D3 | 7,661,580,088 | 348.3 | 192 | [k4.5-after-A4-white-pruned-v0.6.0.out](5x6/k4.5-after-A4-white-pruned-v0.6.0.out) |
+| 283 | 5x6 k4.5 after B5 white-pruned | 0.6.0 | White | C3 | 10,145,247,230 | 454.7 | 192 | [k4.5-after-B5-white-pruned-v0.6.0.out](5x6/k4.5-after-B5-white-pruned-v0.6.0.out) |
+| 284 | 5x6 k4.5 after C5 white-pruned | 0.6.0 | White | C2 | 13,955,270,693 | 659.4 | 192 | [k4.5-after-C5-white-pruned-v0.6.0.out](5x6/k4.5-after-C5-white-pruned-v0.6.0.out) |
+| 285 | 5x6 k4.5 after B3 white-pruned | 0.6.0 | White | D3 | 4,502,727,130 | 208.3 | 192 | [k4.5-after-B3-white-pruned-v0.6.0.out](5x6/k4.5-after-B3-white-pruned-v0.6.0.out) |
+| 286 | 5x6 k4.5 after C3 white-pruned | 0.6.0 | White | D3 | 19,265,880,669 | 981.4 | 192 | [k4.5-after-C3-white-pruned-v0.6.0.out](5x6/k4.5-after-C3-white-pruned-v0.6.0.out) |
+| 287 | 5x6 k4.5 after B4 white-pruned | 0.6.0 | White | D3 | 18,181,605,341 | 959.8 | 192 | [k4.5-after-B4-white-pruned-v0.6.0.out](5x6/k4.5-after-B4-white-pruned-v0.6.0.out) |
+| 288 | 5x6 k4.5 after C4 white-pruned | 0.6.0 | White | C3 | 28,182,897,240 | 1,571.7 | 192 | [k4.5-after-C4-white-pruned-v0.6.0.out](5x6/k4.5-after-C4-white-pruned-v0.6.0.out) |
 
 The command of each run (after `cargo build --release`):
 
@@ -398,4 +490,96 @@ The command of each run (after `cargo build --release`):
 194  sanko --rows 1 --cols 19 --komi 1.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 32 --sc-log 32 --threads 192 --eps 2.0 --checkpoint ckpt/1x19-k1.5.ckpt --resume ckpt/1x19-k1.5.ckpt --checkpoint-every 1d --stop-after 9d20h
 195  sanko --rows 1 --cols 19 --komi 2.5 --regions --region-interior 8 --keep-tempo --eps 1.0 --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 128 --plain --progress --checkpoint ckpt/1x19-k2.5-e1.ckpt --checkpoint-every 1d --stop-after 9d20h
 196  sanko --rows 5 --cols 7 --komi 9.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 32 --sc-log 32 --threads 192 --checkpoint ckpt/5x7-k9.5w.ckpt --checkpoint-every 1d --stop-after 9d20h --snapshot-at-end
+197  sanko --rows 4 --cols 4 --komi 1.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 22 --proof-log 21 --sc-log 22 --threads 1
+198  sanko --rows 5 --cols 5 --komi 24.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --moves 22 --threads 6
+199  sanko --rows 5 --cols 5 --komi 24.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --moves 22 --threads 14
+200  sanko --rows 5 --cols 5 --komi 24.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192 --moves 22
+201  sanko --rows 5 --cols 5 --komi 24.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192 --moves 22
+202  sanko --rows 5 --cols 5 --komi 24.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192 --moves 22
+203  sanko --rows 5 --cols 5 --komi 24.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192 --moves 22
+204  sanko --rows 5 --cols 5 --komi 24.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192 --moves 22,01
+205  sanko --rows 5 --cols 5 --komi 24.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192 --moves 22,02
+206  sanko --rows 5 --cols 5 --komi 24.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192 --moves 22,11
+207  sanko --rows 5 --cols 5 --komi 24.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192 --moves 22,12
+208  sanko --rows 5 --cols 5 --komi 24.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192 --moves 22,00
+209  sanko --rows 5 --cols 5 --komi 24.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192 --moves 22,pass
+210  sanko --rows 1 --cols 4 --komi 4.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+211  sanko --rows 1 --cols 4 --komi 3.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+212  sanko --rows 1 --cols 5 --komi 0.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+213  sanko --rows 1 --cols 5 --komi -0.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+214  sanko --rows 1 --cols 6 --komi 1.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+215  sanko --rows 1 --cols 6 --komi 0.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+216  sanko --rows 1 --cols 7 --komi 2.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+217  sanko --rows 1 --cols 7 --komi 1.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+218  sanko --rows 1 --cols 8 --komi 3.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+219  sanko --rows 1 --cols 8 --komi 2.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+220  sanko --rows 1 --cols 9 --komi 0.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+221  sanko --rows 1 --cols 9 --komi -0.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+222  sanko --rows 1 --cols 10 --komi 0.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+223  sanko --rows 1 --cols 10 --komi 1.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+224  sanko --rows 1 --cols 11 --komi 1.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+225  sanko --rows 1 --cols 11 --komi 2.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+226  sanko --rows 1 --cols 12 --komi 1.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+227  sanko --rows 1 --cols 12 --komi 2.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+228  sanko --rows 1 --cols 13 --komi -0.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+229  sanko --rows 1 --cols 13 --komi 0.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+230  sanko --rows 1 --cols 14 --komi 0.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+231  sanko --rows 1 --cols 14 --komi 1.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+232  sanko --rows 1 --cols 15 --komi 1.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+233  sanko --rows 1 --cols 15 --komi 2.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+234  sanko --rows 1 --cols 16 --komi 0.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192
+235  sanko --rows 1 --cols 17 --komi -0.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192
+236  sanko --rows 1 --cols 18 --komi 0.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192
+237  sanko --rows 2 --cols 10 --komi 3.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+238  sanko --rows 2 --cols 10 --komi 4.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+239  sanko --rows 2 --cols 11 --komi 5.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+240  sanko --rows 2 --cols 11 --komi 6.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+241  sanko --rows 2 --cols 12 --komi 3.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+242  sanko --rows 2 --cols 12 --komi 4.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+243  sanko --rows 2 --cols 13 --komi 5.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192
+244  sanko --rows 2 --cols 13 --komi 6.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192
+245  sanko --rows 3 --cols 7 --komi 20.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+246  sanko --rows 3 --cols 8 --komi 23.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+247  sanko --rows 3 --cols 9 --komi 4.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192
+248  sanko --rows 3 --cols 9 --komi 5.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192
+249  sanko --rows 4 --cols 5 --komi 19.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+250  sanko --rows 4 --cols 6 --komi 7.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+251  sanko --rows 4 --cols 6 --komi 8.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192
+252  sanko --rows 4 --cols 7 --komi 11.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192
+253  sanko --rows 4 --cols 7 --komi 12.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192
+254  sanko --rows 4 --cols 7 --komi 27.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --atari-dead
+255  sanko --rows 4 --cols 7 --komi 23.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 13
+256  sanko --rows 4 --cols 7 --komi 11.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192
+257  sanko --rows 1 --cols 16 --komi 1.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192
+258  sanko --rows 1 --cols 17 --komi 0.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192
+259  sanko --rows 2 --cols 14 --komi 3.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192
+260  sanko --rows 2 --cols 14 --komi 4.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192
+261  sanko --rows 2 --cols 15 --komi 5.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 32 --sc-log 29 --threads 192
+262  sanko --rows 2 --cols 15 --komi 6.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 32 --sc-log 29 --threads 192
+263  sanko --rows 3 --cols 10 --komi 7.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 13
+264  sanko --rows 3 --cols 11 --komi 9.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 32 --sc-log 32 --threads 192
+265  sanko --rows 3 --cols 10 --komi 8.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves pass
+266  sanko --rows 3 --cols 10 --komi 8.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 13
+267  sanko --rows 3 --cols 10 --komi 8.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 10
+268  sanko --rows 3 --cols 10 --komi 8.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 11
+269  sanko --rows 3 --cols 10 --komi 8.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 12
+270  sanko --rows 3 --cols 10 --komi 8.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 14
+271  sanko --rows 3 --cols 10 --komi 8.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 00
+272  sanko --rows 3 --cols 10 --komi 8.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 01
+273  sanko --rows 3 --cols 10 --komi 8.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 02
+274  sanko --rows 3 --cols 10 --komi 8.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 03
+275  sanko --rows 3 --cols 10 --komi 8.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 04
+276  sanko --rows 4 --cols 8 --komi 5.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 32 --sc-log 32 --threads 192
+277  sanko --rows 4 --cols 8 --komi 6.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 32 --sc-log 32 --threads 192
+278  sanko --rows 5 --cols 6 --komi 3.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 22
+279  sanko --rows 5 --cols 6 --komi 4.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves pass
+280  sanko --rows 5 --cols 6 --komi 4.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 20
+281  sanko --rows 5 --cols 6 --komi 4.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 00
+282  sanko --rows 5 --cols 6 --komi 4.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 10
+283  sanko --rows 5 --cols 6 --komi 4.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 01
+284  sanko --rows 5 --cols 6 --komi 4.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 02
+285  sanko --rows 5 --cols 6 --komi 4.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 21
+286  sanko --rows 5 --cols 6 --komi 4.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 22
+287  sanko --rows 5 --cols 6 --komi 4.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 11
+288  sanko --rows 5 --cols 6 --komi 4.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 12
 ```

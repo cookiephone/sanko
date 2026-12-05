@@ -1,0 +1,19 @@
+sanko 0.6.0 (source 6410af6fc8d09734): --rows 5 --cols 5 --komi 24.5 --prune-for black --regions --region-interior 8 --keep-tempo --pn-tt-log 30 --proof-log 31 --sc-log 30 --threads 192 --moves 22,00
+solving 5x5 komi=24.5 (tt 2^30 buckets = 458752 MB, eps=0.15, prune_for=Some(Black), threads=192, vl_free=24, prior=learned(scale 64)) ...
+pv (43 plies): 33 34 02 13 31 20 23 30 42 12 11 03 21 01 24 10 14 41 04 02 44 pass 40 02 01 pass 12 pass 03 10 20 pass 32 pass 13 pass 02 pass 30 pass 34 pass 00
+pv end: Position<5x5> to_move=White passes=0
+X X X X X
+. X X X X
+X X X X X
+X X X X X
+X . X . X
+root winning move: 33
+winner: Some(Black)   nodes: 627749492   children: 8310840796   elapsed: 33.195s   nodes/s: 18910952
+leaves: terminal=360366507 static=50094063   tt: probes=8059479455 hits=3094541051   max_ply=57   sym_merged=25582
+ghi: proofs_stored=134155734 reused=595747869  reject target=0 bloom=6364261  twin hits=182877 stores=1232462 frame-rejects=0  psk_exclusions=7927916
+static: rejected (superko-unsafe on path)=56883387  transfers rejected by territory=51872580  territory-pruned moves=45014014
+128-bit proof check: mismatches=0  proofs with one target: 975195
+path-specific proofs: two-targets=167826  symmetry-merge=16  from-table=96955  alternates: twin-child=2200799  base-taken=18609  stored=2219408 reused=5286176
+simulation: attempts=56832543 successes=24313121 nodes=221997193
+closed-region solver leaves: 72098305  failures [unused, too big, <2 pure eyes, local loss]: [0, 1047836, 0, 15413926]
+first-visit expansions: 277871164 of 627749492 (2.26x revisit factor)
