@@ -1,0 +1,17 @@
+sanko 0.6.0 (source 6410af6fc8d09734): --rows 1 --cols 19 --komi 1.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 32 --sc-log 32 --threads 192 --checkpoint ckpt/1x19-k1.5.ckpt --checkpoint-every 1d --stop-after 9d20h --plain --progress
+solving 1x19 komi=1.5 (tt 2^31 buckets = 917504 MB, eps=2, prune_for=None, threads=192, vl_free=24, prior=learned(scale 64)) ...
+pv (65 plies): 01 03 017 013 05 010 07 015 09 08 011 012 09 04 011 06 014 08 02 00 07 01 05 012 02 04 013 012 03 010 01 08 013 06 011 04 09 00 07 014 016 014 03 012 05 010 015 08 013 06 01 04 011 05 07 012 09 014 05 08 013 09 011 08 09
+pv end: Position<1x19> to_move=White passes=0
+. X . X . X . X . X . X . X . X X X .
+root winning move: 01
+winner: Some(Black)   nodes: 1160274799224   children: 8729832841359   elapsed: 22162.203s   nodes/s: 52353765
+leaves: terminal=595154036822 static=14245   tt: probes=14845655623989 hits=8294980696945   max_ply=228   sym_merged=5139
+ghi: proofs_stored=225809269311 reused=1073487218879  reject target=0 bloom=4371130768977  twin hits=34072283822 stores=38201509113 frame-rejects=427  psk_exclusions=152829300330
+static: rejected (superko-unsafe on path)=482681  transfers rejected by territory=1197077911984  territory-pruned moves=0
+128-bit proof check: mismatches=1311  proofs with one target: 22350754298
+path-specific proofs: two-targets=3019598496  symmetry-merge=0  from-table=13764728585  alternates: twin-child=187443150380  base-taken=33540  stored=187443183920 reused=308450408111
+simulation: attempts=97531765831 successes=6592324025 nodes=238233831075
+closed-region solver leaves: 0  failures [unused, too big, <2 pure eyes, local loss]: [0, 0, 0, 0]
+first-visit expansions: 6349720567 of 1160274799224 (182.73x revisit factor)
+root moves: 09:2196875771904:2196875771904 08:2196875771904:2196875771904 07:2196875771904:2196875771904 06:2196875771904:2196875771904 05:2196875771904:2196875771904 04:2196875771904:2196875771904 03:2196875771904:2196875771904 02:2196875771904:2196875771904 01:inf:0 00:2196875771904:2196875771904 pass:0:inf
+checkpoint: 0 snapshots written to ckpt/1x19-k1.5.ckpt

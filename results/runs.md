@@ -290,6 +290,9 @@ Build: sanko 0.4.1 (63014da88da067d1), sanko 0.4.2 (af01dd77d1c0e3b0), sanko 0.5
 | 286 | 5x6 k4.5 after C3 white-pruned | 0.6.0 | White | D3 | 19,265,880,669 | 981.4 | 192 | [k4.5-after-C3-white-pruned-v0.6.0.out](5x6/k4.5-after-C3-white-pruned-v0.6.0.out) |
 | 287 | 5x6 k4.5 after B4 white-pruned | 0.6.0 | White | D3 | 18,181,605,341 | 959.8 | 192 | [k4.5-after-B4-white-pruned-v0.6.0.out](5x6/k4.5-after-B4-white-pruned-v0.6.0.out) |
 | 288 | 5x6 k4.5 after C4 white-pruned | 0.6.0 | White | C3 | 28,182,897,240 | 1,571.7 | 192 | [k4.5-after-C4-white-pruned-v0.6.0.out](5x6/k4.5-after-C4-white-pruned-v0.6.0.out) |
+| 289 | 1x19 k1.5 unpruned | 0.6.0 | Black | B1 | 1,160,274,799,224 | 22,162.2 | 192 | [k1.5-unpruned-v0.6.0.out](1x19/k1.5-unpruned-v0.6.0.out) |
+
+Run 194 resumed a first segment that was stopped after its last snapshot without a summary. Its total adds that segment's count from the snapshot, which includes simulated nodes, so it is higher than the expansions. Run 289 is the same proof in one segment with 0.6.0 and gives the exact count.
 
 The command of each run (after `cargo build --release`):
 
@@ -582,4 +585,5 @@ The command of each run (after `cargo build --release`):
 286  sanko --rows 5 --cols 6 --komi 4.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 22
 287  sanko --rows 5 --cols 6 --komi 4.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 11
 288  sanko --rows 5 --cols 6 --komi 4.5 --prune-for white --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 31 --sc-log 29 --threads 192 --moves 12
+289  sanko --rows 1 --cols 19 --komi 1.5 --regions --region-interior 8 --keep-tempo --pn-tt-log 31 --proof-log 32 --sc-log 32 --threads 192 --checkpoint ckpt/1x19-k1.5.ckpt --checkpoint-every 1d --stop-after 9d20h --plain --progress
 ```
