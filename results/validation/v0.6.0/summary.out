@@ -1,0 +1,48 @@
+host htc-cmp313.zib.de Mon Dec  7 12:45:21 CET 2026 model name	: AMD EPYC 9475F 48-Core Processor
+sanko 0.6.0 (source 6410af6fc8d09734)
+== [1] 12:45:21 python3 scripts/validate_flags.py bin/sanko-pgo "--regions --region-interior 8 --keep-tempo" 96 300
+   exit 0 at 12:47:47
+staticcheck --rows 5 --cols 5 --positions                              [staticcheck 5x5] done: 473 probes, 473 agreed, 0 unknown, 0 counterexamples
+staticcheck --rows 5 --cols 5 --positions                              [staticcheck 5x5] done: 550 probes, 549 agreed, 1 unknown, 0 counterexamples
+TOTAL problems: 0
+== [2] 12:47:47 bash scripts/slurm_staticcheck.sh bin/sanko-pgo 1500 --regions --region-interior 8 --keep-tempo
+   exit 0 at 12:50:38
+[5x5 s16] [staticcheck 5x5] 1500/1500 positions, 538 probes, 537 agreed, 1 unknown, 0 counterexamples, 171.6s
+[5x5 s16] [staticcheck 5x5] done: 538 probes, 537 agreed, 1 unknown, 0 counterexamples
+done Mon Dec  7 12:50:38 CET 2026
+== [3] 12:50:38 python3 scripts/bigboard_selftest.py bin/sanko-pgo "--regions --region-interior 8 --keep-tempo" 96 100 41,42 0
+   exit 0 at 12:52:25
+4 --cols 5 --positions 41 --prune-for                        [selftest 4x5] done: 45 compared, 0 mismatches
+4 --cols 5 --positions 42 --prune-for                        [selftest 4x5] done: 53 compared, 0 mismatches
+TOTAL compared: 3556 mismatches: 0
+== [4] 12:52:25 python3 scripts/bigboard_selftest.py bin/sanko-pgo "--regions --region-interior 8 --keep-tempo" 96 100 43,44,45,46 3
+   exit 0 at 12:58:33
+4 --cols 5 --positions 45 --prune-for                        [selftest 4x5] done: 46 compared, 0 mismatches
+4 --cols 5 --positions 46 --prune-for                        [selftest 4x5] done: 44 compared, 0 mismatches
+TOTAL compared: 7088 mismatches: 0
+== [5] 12:58:33 python3 scripts/bigboard_selftest.py bin/sanko-pgo "--regions --region-interior 8 --keep-tempo" 96 100 47,48,49,50,51 6
+   exit 0 at 13:05:53
+4 --cols 5 --positions 50 --prune-for                        [selftest 4x5] done: 47 compared, 0 mismatches
+4 --cols 5 --positions 51 --prune-for                        [selftest 4x5] done: 44 compared, 0 mismatches
+TOTAL compared: 8769 mismatches: 0
+== [6] 13:05:53 python3 scripts/bigboard_selftest.py bin/sanko-pgo "--regions --region-interior 8 --keep-tempo" 96 100 52,53,54,55,56 8
+   exit 0 at 13:14:55
+4 --cols 5 --positions 55 --prune-for                        [selftest 4x5] done: 45 compared, 0 mismatches
+4 --cols 5 --positions 56 --prune-for                        [selftest 4x5] done: 54 compared, 0 mismatches
+TOTAL compared: 8574 mismatches: 0
+== [7] 13:14:55 python3 results/validation/v0.6.0/bigboard_selftest_31plus.py bin/sanko-pgo "--regions --region-interior 8 --keep-tempo" 96 100 41,42 0
+   exit 0 at 13:23:09
+4 --cols 9 --positions 41 --prune-for                        [selftest 4x9] done: 36 compared, 0 mismatches
+4 --cols 9 --positions 42 --prune-for                        [selftest 4x9] done: 45 compared, 0 mismatches
+TOTAL compared: 2945 mismatches: 0
+== [8] 13:23:09 python3 results/validation/v0.6.0/bigboard_selftest_31plus.py bin/sanko-pgo "--regions --region-interior 8 --keep-tempo" 96 100 43,44,45,46 3
+   exit 0 at 13:51:10
+4 --cols 9 --positions 45 --prune-for                        [selftest 4x9] done: 45 compared, 0 mismatches
+4 --cols 9 --positions 46 --prune-for                        [selftest 4x9] done: 39 compared, 0 mismatches
+TOTAL compared: 5833 mismatches: 0
+== [9] 13:51:10 cargo test --release --target-dir target-test -p sanko-search --lib brute_force -- --nocapture --test-threads 4
+   exit 0 at 13:59:58
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 500.66s
+
+end Mon Dec  7 13:59:58 CET 2026

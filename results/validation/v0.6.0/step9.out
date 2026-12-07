@@ -1,0 +1,13 @@
+
+running 4 tests
+test dfpn::tests::learned_prior_keeps_brute_force_results has been running for over 60 seconds
+test dfpn::tests::mid_layout_and_odd_table_size_keep_brute_force_results has been running for over 60 seconds
+test dfpn::tests::shared_table_agrees_with_brute_force_minimax has been running for over 60 seconds
+test dfpn::tests::simulation_keeps_brute_force_results has been running for over 60 seconds
+test dfpn::tests::mid_layout_and_odd_table_size_keep_brute_force_results ... ok
+test dfpn::tests::shared_table_agrees_with_brute_force_minimax ... ok
+test dfpn::tests::learned_prior_keeps_brute_force_results ... ok
+test dfpn::tests::simulation_keeps_brute_force_results ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 500.66s
+

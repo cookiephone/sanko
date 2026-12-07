@@ -1,0 +1,8 @@
+   Compiling sanko-core v0.6.0 (./crates/sanko-core)
+   Compiling sanko-search v0.6.0 (./crates/sanko-search)
+    Finished `release` profile [optimized] target(s) in 26.89s
+     Running unittests src/lib.rs (target-test/release/deps/sanko_search-defa0ae66027219f)
+mid-layout brute-force check: 1409 positions compared
+brute-force check: 2514 positions compared
+learned-prior brute-force check: 3615 positions compared
+simulation brute-force check: 498 positions compared
