@@ -40,7 +40,7 @@ In all, 13,271 parts ran for 29,167 hours on machines with Intel Xeon Gold 6338,
 
 ## Build
 
-Every part and the calibration run used Sanko 0.5.5 with 48-byte proof entries on boards of 33 to 36 points, source fingerprint `6190f1550aede4b6`. It is the released 0.5.5 with the compact entry layout of boards up to 32 points extended to 36 points, so the same memory holds 4/3 as many proofs. The search and the soundness tests are those of 0.5.5.
+Every part and the calibration run used Sanko 0.5.5 with 48-byte proof entries on boards of 33 to 36 points, source fingerprint `6190f1550aede4b6`. It is the released 0.5.5 with the compact entry layout of boards up to 32 points extended to 36 points, so the same memory holds 4/3 as many proofs. The search and the soundness tests are those of 0.5.5. Its source is the tag [`build-6x6`](https://github.com/cookiephone/sanko/tree/build-6x6) of this repository, and a build of it prints the same fingerprint (`sanko --version`).
 
 ## The Check
 
