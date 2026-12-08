@@ -2,6 +2,8 @@
 
 [![arXiv](https://img.shields.io/badge/arXiv-2610.29414-b31b1b.svg)](https://arxiv.org/abs/2610.29414)
 
+**This is the build of the 6×6 proof** (tag `build-6x6`): Sanko 0.5.5 with 48-byte proof entries on boards of up to 36 points (256-byte entries only above 36 points), source fingerprint `6190f1550aede4b6`, the one named in the first line of every 6×6 part log in `results/6x6` of the main branch. Apart from the entry size it is the 0.5.5 release. For any other use, take the latest release.
+
 Sanko solves Go on small rectangular boards under positional superko (PSK), the repetition rule of the Chinese rules, with area scoring and no suicide. It is the solver behind the paper *Solving Go under Positional Superko: Sound Proof Transfer and New Board Values* (Sami Kharma and Florian Schintke, [arXiv:2610.29414](https://arxiv.org/abs/2610.29414), see [Citation](#citation)).
 
 Sanko is a parallel depth-first proof-number search (df-pn) over one shared lock-free table, built on three parts that stay sound when legality depends on the whole game history:
@@ -84,7 +86,7 @@ On a terminal, Sanko shows a live panel and board diagrams. With `--plain`, or w
 | `--regions`, `--region-interior N` | closed-region solver, with interior moves in regions of at most N points |
 | `--threads N` | worker threads sharing one table |
 | `--vl-free K` | with pruning: at the pruned side's nodes, the first K other threads inside a child do not count for its virtual loss (default an eighth of the threads, 0 up to version 0.5.4) |
-| `--pn-tt-log L --proof-log P --sc-log S` | tables of 64 B·2^L, 192 B·2^P (256 B above 32 points) and 8 B·2^S |
+| `--pn-tt-log L --proof-log P --sc-log S` | tables of 64 B·2^L, 192 B·2^P (256 B above 36 points) and 8 B·2^S |
 | `--proof-gib G` | proof table of G GiB, any size |
 | `--node-limit N` | stop after N expansions (result unknown) |
 | `--prior learned\|eye` | initial proof numbers from the learned prior (default) or from White's eye space |

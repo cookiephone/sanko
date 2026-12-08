@@ -42,8 +42,12 @@
 //!   32-point territory, PV and work). Boards of 26 to 32 points use the **mid**
 //!   layout: the same 48-byte entries, one word with the two 32-point
 //!   common-stone sets and one with territory, PV, work, min stones, symmetry
-//!   and flags. Larger boards use the **wide** layout: 64-byte entries, four per
-//!   256-byte bucket, with full 64-bit territory and common-stone words.
+//!   and flags. Boards of 33 to 36 points use the **mid36** layout, again
+//!   48-byte entries: 36-point territory and common-stone sets, a 6-bit work
+//!   class, and the eight bits that do not fit taken from the first Bloom word
+//!   (they read as set, which only rejects more transfers). Larger boards use
+//!   the **wide** layout: 64-byte entries, four per 256-byte bucket, with full
+//!   64-bit territory and common-stone words.
 //!
 //! Entries are **self-validating**: `xkey` stores the XOR of the key and the
 //! other words, so the words a reader loaded must reproduce the probe key, and
@@ -250,6 +254,10 @@ const fn enc_work6(w: u64) -> u64 {
 // Mid: words [bloom, sig, check, a, b] (48-byte entries, boards of 26 to 32 points):
 //   a = terr:32 | pv:7 | work:11 (float) | min_stones:6 | sym:3 | loss | many | black | . | occupied
 //   b = black-common:32 | white-common:32
+// Mid36: words [bloom', sig, check, a, b] (48-byte entries, boards of 33 to 36 points):
+//   bloom' = bloom:56 | white-common bits 28..36:8 (the stolen Bloom bits read as set)
+//   a = terr:36 | pv:6 | work:6 (bit length) | . . | min_stones:6 | sym:3 | loss | many | black | . | occupied
+//   b = black-common:36 | white-common bits 0..28:28
 // Wide: words [bloom, sig, check, a, terr, cb, cw] (64-byte entries):
 //   a = pv:7 | work:25 | . | min_stones:6 | sym:3 | loss | many | black | . | occupied
 // ---------------------------------------------------------------------------
@@ -269,6 +277,11 @@ const PW_WORK_SHIFT: u64 = 7;
 const PM_PV_SHIFT: u64 = 32;
 const PM_WORK_SHIFT: u64 = 39;
 const C32: u64 = 0xFFFF_FFFF;
+const M36: u64 = (1 << 36) - 1;
+const Q_PV_SHIFT: u64 = 36;
+const Q_WORK_SHIFT: u64 = 42;
+/// The Bloom bits a mid36 entry keeps; the others hold common stones.
+const Q_BLOOM_KEEP: u64 = (1 << 56) - 1;
 
 /// 11-bit float of a work count: 5-bit exponent, 6-bit mantissa (exact below
 /// 64, then rounded down). Monotone, so codes compare like the counts.
@@ -296,6 +309,8 @@ pub enum Layout {
     Narrow,
     /// 48-byte entries for boards of 26 to 32 points.
     Mid,
+    /// 48-byte entries for boards of 33 to 36 points.
+    Mid36,
     /// 64-byte entries with full 64-bit territory and common-stone sets.
     Wide,
 }
@@ -304,8 +319,10 @@ impl Layout {
     /// The most compact layout that keeps full information for `npoints` points.
     #[must_use]
     pub const fn for_points(npoints: usize) -> Self {
-        if npoints > 32 {
+        if npoints > 36 {
             Self::Wide
+        } else if npoints > 32 {
+            Self::Mid36
         } else if npoints > 25 {
             Self::Mid
         } else {
@@ -319,6 +336,7 @@ impl Layout {
         match self {
             Self::Narrow => "narrow",
             Self::Mid => "mid",
+            Self::Mid36 => "mid36",
             Self::Wide => "wide",
         }
     }
@@ -373,6 +391,7 @@ pub struct PnTable {
     wide: bool,
     /// The narrow-size table uses the mid encoding (boards of 26 to 32 points).
     mid: bool,
+    mid36: bool,
     umask: u64,
     /// Proof buckets, and `np - 1` when `np` is a power of two (else 0): such a
     /// table is indexed by the mixed key's low bits, any other size by the
@@ -497,6 +516,7 @@ impl PnTable {
             wproofs,
             wide,
             mid: layout == Layout::Mid,
+            mid36: layout == Layout::Mid36,
             umask: (nu as u64) - 1,
             np: np as u64,
             pmask: if np.is_power_of_two() { (np as u64) - 1 } else { 0 },
@@ -628,6 +648,13 @@ impl PnTable {
         self.wide
     }
 
+    /// Whether a proof's territory fits this layout's entries (else the proof
+    /// must be stored as path-specific).
+    #[must_use]
+    pub const fn fits_terr(&self, terr: u64) -> bool {
+        self.wide || (self.mid36 && terr >> 36 == 0) || terr >> 32 == 0
+    }
+
     #[inline]
     fn ubucket(&self, key: u64) -> &UBucket {
         &self.unproven[(mixkey(key) & self.umask) as usize]
@@ -743,6 +770,16 @@ impl PnTable {
             if Self::slot_key(xkey, &w) == Some(key) {
                 let [bloom, sig, check, a, b] = w;
                 let mut e = Self::decode_common(key, bloom, sig, check ^ Self::seal(&w), a);
+                if self.mid36 {
+                    e.bloom = bloom | !Q_BLOOM_KEEP;
+                    e.terr = a & M36;
+                    e.pv = ((a >> Q_PV_SHIFT) & 0x3F) as u8;
+                    let wc = (a >> Q_WORK_SHIFT) & 63;
+                    e.work = if wc == 0 { 0 } else { 1 << (wc - 1) };
+                    e.cb = b & M36;
+                    e.cw = (b >> 36) | ((bloom >> 56) << 28);
+                    return Some(e);
+                }
                 if self.mid {
                     e.terr = a & C32;
                     e.pv = ((a >> PM_PV_SHIFT) & 0x7F) as u8;
@@ -871,7 +908,7 @@ impl PnTable {
     /// common-stone sets wider than 25 points are dropped (no filter, which
     /// is conservative).
     fn store_proof(&self, e: &PnEntry) {
-        debug_assert!(self.wide || e.terr >> 32 == 0 || e.many, "territory must fit in 32 bits");
+        debug_assert!(self.fits_terr(e.terr) || e.many, "territory must fit the layout");
         let mut a = OCCUPIED
             | ((u64::from(e.min_stones).min(63)) << PA_MINS_SHIFT)
             | ((u64::from(e.sym) & 7) << PA_SYM_SHIFT);
@@ -890,6 +927,16 @@ impl PnTable {
             words[2] = e.check ^ Self::seal(&words);
             let slots = &self.wbucket(e.key).slots;
             let v = Self::victim(e.key, slots, |w| (w[3] >> PW_WORK_SHIFT) & PB_WORK_MAX);
+            Self::write(&slots[v], e.key, words);
+        } else if self.mid36 {
+            debug_assert!(e.cb <= M36 && e.cw <= M36, "common stones must fit in 36 bits");
+            a |= (e.terr & M36) | ((u64::from(e.pv) & 0x3F) << Q_PV_SHIFT) | (enc_work6(e.work).min(63) << Q_WORK_SHIFT);
+            let b = (e.cb & M36) | ((e.cw & ((1 << 28) - 1)) << 36);
+            let bloom = (e.bloom & Q_BLOOM_KEEP) | ((e.cw >> 28) << 56);
+            let mut words = [bloom, e.sig, 0, a, b];
+            words[2] = e.check ^ Self::seal(&words);
+            let slots = &self.pbucket(e.key).slots;
+            let v = Self::victim(e.key, slots, |w| (w[3] >> Q_WORK_SHIFT) & 63);
             Self::write(&slots[v], e.key, words);
         } else if self.mid {
             debug_assert!(e.cb <= C32 && e.cw <= C32, "common stones must fit in 32 bits");
@@ -1027,6 +1074,43 @@ mod tests {
             }
             assert!(used.iter().all(|&u| u), "np={np}: some bucket never used");
         }
+    }
+
+    /// The mid36 layout keeps 36-point territory and common-stone sets exactly,
+    /// and its Bloom filter only gains set bits (a superset never accepts a
+    /// transfer the full filter rejects).
+    #[test]
+    fn mid36_layout_roundtrip() {
+        let t = PnTable::with_layout(4, 3, Layout::Mid36, 1);
+        let mut rng = sanko_core::Rng::new(36);
+        for k in 0..200u64 {
+            // Work counts far below the 6-bit class's saturation at 2^63.
+            let mut p = PnEntry::unproven(5000 + k, 0, INF, rng.next_u64() >> (4 + rng.next_u64() % 60));
+            p.status = if k % 2 == 0 { PnStatus::Win } else { PnStatus::Loss };
+            p.phi = if k % 2 == 0 { 0 } else { INF };
+            p.delta = if k % 2 == 0 { INF } else { 0 };
+            p.bloom = rng.next_u64();
+            p.sig = rng.next_u64();
+            p.sym = (k % 8) as u8;
+            p.pv = (k % 37) as u8;
+            p.min_stones = (k % 37) as u8;
+            p.cb = rng.next_u64() & M36;
+            p.cw = rng.next_u64() & M36;
+            p.terr = rng.next_u64() & M36;
+            p.check = rng.next_u64();
+            p.many = k % 3 == 0;
+            p.black = k % 5 == 0;
+            t.store(&p);
+            let got = t.probe(p.key).expect("stored");
+            assert_eq!(got.bloom & p.bloom, p.bloom, "every set Bloom bit stays set");
+            assert_eq!(got.bloom | !Q_BLOOM_KEEP, got.bloom, "the stolen bits read as set");
+            assert!(got.work <= p.work && (p.work == 0 || got.work > p.work / 2), "work class");
+            let mut want = p;
+            want.bloom = got.bloom;
+            want.work = got.work;
+            assert_eq!(got, want);
+        }
+        assert!(t.fits_terr(M36) && !t.fits_terr(1 << 36));
     }
 
     /// The mid layout keeps 32-point territory and common-stone sets exactly.

@@ -256,7 +256,7 @@ struct TableArgs {
     /// Unproven-entry table: 2^L buckets of 64 bytes (L at most 34).
     #[arg(long, value_name = "L", default_value_t = 22, value_parser = clap::value_parser!(u32).range(0..=34))]
     pn_tt_log: u32,
-    /// Proof table: 2^P buckets of 192 bytes (256 above 32 points, P at most 34). Default: L - 1.
+    /// Proof table: 2^P buckets of 192 bytes (256 above 36 points, P at most 34). Default: L - 1.
     #[arg(long, value_name = "P", value_parser = clap::value_parser!(u32).range(0..=34))]
     proof_log: Option<u32>,
     /// Proof table size in GiB, in place of --proof-log (any size, not only a power of two).
@@ -402,7 +402,7 @@ fn parse_gib(s: &str) -> Result<f64, String> {
 /// Proof-table buckets for `--proof-gib` on a board of `npoints` points (0 without it).
 fn proof_buckets(t: &TableArgs, npoints: usize) -> Result<u64, String> {
     let Some(gib) = t.proof_gib else { return Ok(0) };
-    let bucket = if npoints > 32 { 256.0 } else { 192.0 };
+    let bucket = if npoints > 36 { 256.0 } else { 192.0 };
     let n = (gib * f64::from(1u32 << 30) / bucket).floor();
     if (1.0..=(1u64 << 34) as f64).contains(&n) {
         Ok(n as u64)
@@ -844,7 +844,7 @@ fn solve_on<const R: usize, const C: usize, const L: usize, const N: usize>(a: &
         Ok(n) => n,
         Err(e) => return fail(&e),
     };
-    let entry = if N > 32 { 256u64 } else { 192 };
+    let entry = if N > 36 { 256u64 } else { 192 };
     let proof_bytes = entry * if cfg.proof_buckets > 0 { cfg.proof_buckets } else { 1 << cfg.proof_log };
     if live {
         cfg.progress = true;

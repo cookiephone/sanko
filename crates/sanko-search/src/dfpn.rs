@@ -2020,7 +2020,7 @@ impl<'a, const ROWS: usize, const COLS: usize, const LANES: usize, const NPOINTS
         // The exact-only oracle keeps every proof under its twin key (it reuses
         // proofs only on the identical game, which only the twin key identifies).
         if matches!(attrs.target, Target::One(_) | Target::Many(_))
-            || (!self.tt.wide() && e.terr >> 32 != 0)
+            || !self.tt.fits_terr(e.terr)
             || self.cfg.exact_only
         {
             e.key = c.base_key ^ self.sig;
